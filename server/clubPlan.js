@@ -7,7 +7,7 @@
 import { get, run } from './db.js';
 
 export const CLUB_PLANS = {
-  mensal: { id: 'mensal', name: 'Plano do clube (30 dias)', price_cents: 1585, days: 30 },
+  mensal: { id: 'mensal', name: 'Plano do clube (mensal)', price_cents: 1585, days: 30 },
 };
 export const GRACE_DAYS = 3;
 export const FIRST_DAYS = 30;

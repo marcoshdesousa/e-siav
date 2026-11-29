@@ -180,3 +180,5 @@
 .rc-ph-req > svg { flex: none; color: #2563eb; }
 .rc-ph-req b { display: block; font-size: .72rem; }
 .rc-ph-req em { margin-left: auto; font-style: normal; font-weight: 800; color: #15803d; background: #dcfce7; padding: .15rem .45rem; border-radius: 999px; font-size: .62rem; }
+.rc-cta-price small { font-size: .95rem; font-weight: 800; color: #F9C71D; opacity: .85; margin-left: .1rem; }
+.rc-plan-price strong small { font-size: 1.2rem; margin-left: .2rem; opacity: .85; }

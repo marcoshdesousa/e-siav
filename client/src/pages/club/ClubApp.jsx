@@ -507,7 +507,7 @@ export default function ClubApp() {
     { to: `${base}/transferencias`, icon: ArrowLeftRight, label: 'Transferências', hint: 'Trazer alguém de outro clube e pedidos' },
   ];
   const more = [
-    ...(actor.club_billing === 'gratis' && actor.member_billing !== 'pago' ? [] : [{ to: `${base}/plano`, icon: Wallet, label: 'Plano do clube', hint: actor.club_billing === 'gratis' ? 'Assumir a cobrança dos membros' : 'R$ 15,85 a cada 30 dias' }]),
+    ...(actor.club_billing === 'gratis' && actor.member_billing !== 'pago' ? [] : [{ to: `${base}/plano`, icon: Wallet, label: 'Plano do clube', hint: actor.club_billing === 'gratis' ? 'Assumir a cobrança dos membros' : 'R$ 15,85 por mês' }]),
     { to: `${base}/secretaria`, icon: FolderOpen, label: 'Secretaria', hint: 'Membros e transferências' },
     { to: `${base}/unidades`, icon: Flag, label: 'Unidades', hint: 'Unidades, ranking e membros' },
     { to: `${base}/financas`, icon: Wallet, label: 'Tesouraria', hint: 'Balancete do clube' },

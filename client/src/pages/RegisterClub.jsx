@@ -35,7 +35,7 @@ const FOR_MEMBERS = [
 ];
 const MARQUEE = ['Ano Bíblico', 'Mini-jogos', 'Rankings', 'Molduras', 'Troféus', 'Formulários', 'Meditação', 'Escola Sabatina', 'Figurinhas', 'Unidades', 'Bom de Bíblia', 'Cursos', 'Certificados', 'Tesouraria'];
 const FAQ = [
-  ['Quanto custa?', 'R$ 15,85 a cada 30 dias para o clube. Janeiro e dezembro são grátis e não gastam os dias pagos.'],
+  ['Quanto custa?', 'R$ 15,85 por mês para o clube, pago no Pix. O plano é só mensal.'],
   ['Os desbravadores pagam?', 'Não. Os desbravadores do clube usam o app de graça. A liderança (16 anos ou mais) assina à parte, com 7 dias grátis para conhecer.'],
   ['Quando o clube fica pronto?', 'Assim que o Pix é confirmado. O código e a senha do clube aparecem na mesma página, na hora.'],
   ['Como os membros entram?', 'No Sistema do Clube você cadastra os membros ou manda o link de inscrição. Cada membro entra com o código dele.'],
@@ -120,7 +120,7 @@ function PixBox({ p, token, onNotified }) {
   };
   return (
     <div className="pix-box">
-      <p className="center" style={{ margin: 0 }}><b>Plano do clube (30 dias)</b> · <b>{money(p.amount_cents)}</b></p>
+      <p className="center" style={{ margin: 0 }}><b>Plano do clube (mensal)</b> · <b>{money(p.amount_cents)}</b></p>
       {p.qr && <img src={p.qr} alt="QR Code do Pix" className="pix-qr" />}
       <p className="small muted center" style={{ margin: 0 }}>Copie o código e cole no app do banco, em <b>Pix copia e cola</b>.{p.receiver ? <> Recebedor: <b>{p.receiver}</b>.</> : null}</p>
       <div className="pix-code">{p.pix}</div>
@@ -274,7 +274,7 @@ export default function RegisterClub() {
             <p>Organize a diretoria, motive os desbravadores e premie quem se dedica. Tudo pelo celular.</p>
             <div className="rc-cta">
               <Button onClick={goForm}><Tent size={18} /> Criar meu clube</Button>
-              <span className="rc-cta-price"><strong>{price}</strong> a cada 30 dias</span>
+              <span className="rc-cta-price"><strong>{price}</strong><small>/mês</small></span>
             </div>
             {saved && <button type="button" className="rc-link" onClick={() => nav(`/registrar-clube?pedido=${saved}`)}>Já fiz um pedido: ver o meu pedido</button>}
           </div>
@@ -315,7 +315,7 @@ export default function RegisterClub() {
           <span className="rc-kicker yellow rv">Como funciona</span>
           <h2 className="rv">Pronto em poucos minutos</h2>
           <ol className="rc-steps">
-            {[['Preencha os dados', 'Nome do clube, diretor(a), igreja e distrito.'], ['Pague o Pix', `${price} pelos primeiros 30 dias do plano do clube.`], ['Receba o código e a senha', 'Na hora, nesta mesma página. É só entrar e convidar os membros.']].map(([t, d], n) => (
+            {[['Preencha os dados', 'Nome do clube, diretor(a), igreja e distrito.'], ['Pague o Pix', `${price} do primeiro mês do plano do clube.`], ['Receba o código e a senha', 'Na hora, nesta mesma página. É só entrar e convidar os membros.']].map(([t, d], n) => (
               <li key={t} className="rv" style={{ '--d': `${n * 120}ms` }}><span>{n + 1}</span><div><b>{t}</b><p>{d}</p></div></li>
             ))}
           </ol>
@@ -324,9 +324,9 @@ export default function RegisterClub() {
         <section className="rc-sec">
           <div className="rc-plan rv">
             <span className="rc-plan-tag">Plano do clube</span>
-            <div className="rc-plan-price"><strong>{price}</strong><span>a cada 30 dias</span></div>
+            <div className="rc-plan-price"><strong>{price}<small>/mês</small></strong></div>
             <ul>
-              {['Todas as ferramentas da diretoria', 'Unidades com portal próprio', 'Rankings com troféus e molduras', 'Formulários ilimitados', 'Desbravadores usam de graça', 'Janeiro e dezembro grátis'].map((x) => <li key={x}><Check size={16} strokeWidth={3} /> {x}</li>)}
+              {['Todas as ferramentas da diretoria', 'Unidades com portal próprio', 'Rankings com troféus e molduras', 'Formulários ilimitados', 'Desbravadores usam de graça', 'Pagamento mensal no Pix'].map((x) => <li key={x}><Check size={16} strokeWidth={3} /> {x}</li>)}
             </ul>
             <Button block onClick={goForm}><Tent size={18} /> Quero criar o meu clube</Button>
           </div>
