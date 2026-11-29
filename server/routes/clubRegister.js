@@ -29,8 +29,9 @@ onPaid('clube-novo', (_p, ref) => {
   const reg = get('SELECT * FROM club_registrations WHERE id = ?', int(ref.reg));
   if (!reg || reg.club_id) return;
   const d = JSON.parse(reg.data);
-  const districtId = d.district_id && get('SELECT 1 FROM districts WHERE id = ? AND is_app = 0', d.district_id) ? d.district_id : districtByName(d.district_name);
-  const club = createClub({ districtId, name: d.club, director: d.director });
+  // Sem distrito na inscrição: entra em "Sem distrito" (o administrador muda depois em Clubes).
+  const districtId = d.district_id && get('SELECT 1 FROM districts WHERE id = ? AND is_app = 0', d.district_id) ? d.district_id : districtByName(d.district_name || 'Sem distrito');
+  const club = createClub({ districtId, name: d.club, director: d.director || null });
   run('UPDATE club_registrations SET club_id = ?, password = ? WHERE id = ?', club.id, club.password, reg.id);
 });
 
@@ -63,12 +64,10 @@ r.post('/public/registrar-clube', async (req, res) => {
   const uf = UFS.includes(b.uf) ? b.uf : '';
   const phone = String(b.phone || '').replace(/\D/g, '').slice(0, 13);
   if (!club || club.replace(/^(clube|club)\s*/i, '').length < 2) fail(400, 'Escreva o nome do clube');
-  if (!director) fail(400, 'Escreva o nome do diretor');
   if (!church || !uf || !city) fail(400, 'Preencha a igreja, o estado e a cidade');
   if (phone.length < 10) fail(400, 'Escreva um WhatsApp para contato (com DDD)');
   const districtId = int(b.district_id);
   const districtName = str(b.district_name, 80);
-  if (!(districtId && get('SELECT 1 FROM districts WHERE id = ? AND is_app = 0', districtId)) && (!districtName || districtName.length < 3)) fail(400, 'Escolha ou escreva o distrito');
   const token = crypto.randomBytes(18).toString('base64url');
   const data = { club, director, church, uf, city, bairro, phone, district_id: districtId || null, district_name: districtName };
   const id = Number(run('INSERT INTO club_registrations (token, data) VALUES (?, ?)', token, JSON.stringify(data)).lastInsertRowid);

@@ -169,7 +169,7 @@ function Order({ token }) {
   return (
     <div className="rc-card">
       <h2 className="rc-h"><QrCode size={22} /> Falta só o Pix</h2>
-      <p className="small muted" style={{ marginTop: 0 }}><b>{d.data.club}</b> · Diretor(a) {d.data.director}. Pagou, o clube é criado e o código e a senha aparecem aqui nesta página.</p>
+      <p className="small muted" style={{ marginTop: 0 }}><b>{d.data.club}</b> · {d.data.church}, {d.data.city}/{d.data.uf}. Pagou, o clube é criado e o código e a senha aparecem aqui nesta página.</p>
       {d.payment && ['aberto', 'aguardando'].includes(d.payment.status)
         ? <PixBox p={d.payment} token={token} onNotified={load} />
         : <p className="center">Este pagamento foi {d.payment?.status === 'cancelado' ? 'cancelado' : 'recusado'}. <Link to="/registrar-clube">Fazer um novo pedido</Link></p>}
@@ -179,16 +179,14 @@ function Order({ token }) {
 }
 
 function SignupForm({ info, onCreated }) {
-  const [f, setF] = useState({ club: '', director: '', phone: '', church: '', uf: '', city: '', bairro: '', district_id: '', district_name: '' });
+  const [f, setF] = useState({ club: '', phone: '', church: '', uf: '', city: '', bairro: '' });
   const [busy, setBusy] = useState(false);
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
-  const other = f.district_id === 'outro' || !info.districts.length;
-  const ready = f.club.trim() && f.director.trim() && f.phone.replace(/\D/g, '').length >= 10 && f.church.trim() && f.uf && f.city.trim()
-    && (other ? f.district_name.trim().length >= 3 : f.district_id);
+  const ready = f.club.trim() && f.phone.replace(/\D/g, '').length >= 10 && f.church.trim() && f.uf && f.city.trim();
   const send = async () => {
     setBusy(true);
     try {
-      const r = await api.post('/public/registrar-clube', { ...f, district_id: other ? null : Number(f.district_id), district_name: other ? f.district_name : '' });
+      const r = await api.post('/public/registrar-clube', f);
       onCreated(r.token);
     } catch (e) { notify(e.message, 'error'); } finally { setBusy(false); }
   };
@@ -197,7 +195,6 @@ function SignupForm({ info, onCreated }) {
       <h2 className="rc-h"><Tent size={22} /> Dados do clube</h2>
       <div className="form">
         <Field label="Nome do clube"><input value={f.club} maxLength={80} onChange={set('club')} placeholder="Ex.: Clube Águias do Vale" /></Field>
-        <Field label="Diretor(a) do clube"><input value={f.director} maxLength={100} onChange={set('director')} placeholder="Nome e sobrenome" /></Field>
         <Field label="WhatsApp para contato"><input value={f.phone} onChange={set('phone')} placeholder="(11) 99999-9999" inputMode="tel" /></Field>
         <Field label="Igreja"><input value={f.church} maxLength={100} onChange={set('church')} placeholder="Ex.: IASD Central" /></Field>
         <div className="row">
@@ -210,16 +207,6 @@ function SignupForm({ info, onCreated }) {
           <Field label="Cidade"><input value={f.city} maxLength={80} onChange={set('city')} placeholder="Cidade" /></Field>
         </div>
         <Field label="Bairro" hint="Opcional"><input value={f.bairro} maxLength={80} onChange={set('bairro')} placeholder="Bairro da igreja" /></Field>
-        {info.districts.length > 0 && (
-          <Field label="Distrito">
-            <select value={f.district_id} onChange={set('district_id')}>
-              <option value="">Escolha o distrito</option>
-              {info.districts.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
-              <option value="outro">Meu distrito não está na lista</option>
-            </select>
-          </Field>
-        )}
-        {other && <Field label="Nome do distrito"><input value={f.district_name} maxLength={80} onChange={set('district_name')} placeholder="Ex.: Distrito Central" /></Field>}
         {!info.pay && <p className="small muted">O pagamento por Pix ainda não foi ativado pela equipe. Tente de novo mais tarde.</p>}
         <Button block busy={busy} disabled={!ready || !info.pay} onClick={send}><QrCode size={18} /> Continuar para o Pix · {money(info.price_cents)}</Button>
       </div>
@@ -320,7 +307,7 @@ export default function RegisterClub() {
           <span className="rc-kicker yellow rv">Como funciona</span>
           <h2 className="rv">Pronto em poucos minutos</h2>
           <ol className="rc-steps">
-            {[['Preencha os dados', 'Nome do clube, diretor(a), igreja e distrito.'], ['Pague o Pix', `${price} do primeiro mês do plano do clube.`], ['Receba o código e a senha', 'Na hora, nesta mesma página. É só entrar e convidar os membros.']].map(([t, d], n) => (
+            {[['Preencha os dados', 'Nome do clube, WhatsApp, igreja e cidade.'], ['Pague o Pix', `${price} do primeiro mês do plano do clube.`], ['Receba o código e a senha', 'Na hora, nesta mesma página. É só entrar e convidar os membros.']].map(([t, d], n) => (
               <li key={t} className="rv" style={{ '--d': `${n * 120}ms` }}><span>{n + 1}</span><div><b>{t}</b><p>{d}</p></div></li>
             ))}
           </ol>

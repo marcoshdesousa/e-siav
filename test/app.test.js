@@ -889,9 +889,10 @@ test('registrar clube pelo app: dados, Pix de R$ 15,85, a equipe confirma e o cl
   const info = (await pub('GET', '/public/registrar-clube')).body;
   assert.equal(info.price_cents, 1585);
   assert.ok(info.districts.length);
-  assert.equal((await pub('POST', '/public/registrar-clube', { club: 'Sol', director: 'Ana', church: 'IASD', uf: 'SP', city: 'X' })).status, 400, 'precisa do WhatsApp e do distrito');
+  assert.equal((await pub('POST', '/public/registrar-clube', { club: 'Sol', church: 'IASD', uf: 'SP', city: 'X' })).status, 400, 'precisa do WhatsApp');
+  // Sem diretor e sem distrito.
   const r = (await pub('POST', '/public/registrar-clube', {
-    club: 'Clube Estrela do Mar', director: 'Paulo Souza', phone: '(81) 99999-1234', church: 'IASD Central', uf: 'PE', city: 'Recife', district_name: 'Distrito Litoral',
+    club: 'Clube Estrela do Mar', phone: '(81) 99999-1234', church: 'IASD Central', uf: 'PE', city: 'Recife',
   })).body;
   assert.ok(r.token);
   assert.equal(r.payment.amount_cents, 1585);
@@ -908,7 +909,7 @@ test('registrar clube pelo app: dados, Pix de R$ 15,85, a equipe confirma e o cl
   const novo = await login('clube', st.club.code, st.club.password);
   assert.equal(novo.actor.type, 'club');
   const ov = (await novo.get('/club/overview')).body;
-  assert.equal(ov.district_name, 'Distrito Litoral', 'distrito novo criado');
+  assert.equal(ov.district_name, 'Sem distrito', 'sem distrito na inscrição (o administrador muda depois)');
   assert.equal((await novo.get('/club/plano')).body.status.state === 'vencido', false, 'já começa com o plano em dia');
   assert.equal((await pub('GET', '/public/registrar-clube/token-errado')).status, 404);
 });
