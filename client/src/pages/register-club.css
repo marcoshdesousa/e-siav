@@ -1,5 +1,5 @@
 /* Registrar clube: apresentação animada, cadastro e Pix */
-.rc { min-height: 100vh; background: var(--bg, #f4f6fb); color: var(--text, #0f172a); overflow-x: hidden; }
+.rc { min-height: 100vh; background: var(--bg, #f4f6fb); color: var(--ink, #101831); overflow-x: hidden; }
 .rc-top { position: relative; z-index: 2; display: flex; align-items: center; justify-content: space-between; max-width: 1040px; margin: 0 auto; padding: .9rem 16px; }
 .rc > .rc-top { max-width: none; justify-content: center; background: #0E2A6B; }
 .rc-top a { display: inline-flex; align-items: center; gap: .5rem; color: #fff; text-decoration: none; font: 800 1rem var(--font-title); }
@@ -214,3 +214,9 @@
 @keyframes rc-ping { 0% { box-shadow: 0 0 0 5px var(--surface, #fff), 0 0 0 5px rgba(249, 199, 29, .6); } 70%, 100% { box-shadow: 0 0 0 5px var(--surface, #fff), 0 0 0 16px rgba(249, 199, 29, 0); } }
 .rc-hl-ico { animation: rc-wiggle 3s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .rc-shot img, .rc-shine, .rc-stat-ico, .rc-steps li > span { animation: none !important; } }
+/* Textos sempre legíveis (claro e escuro) */
+.rc-sec h2, .rc-h, .rc-faq summary, .rc-feat b, .rc-steps b, .rc-done h2, .rc-card .field-label { color: var(--ink, #101831); }
+.rc-card input, .rc-card select { color: var(--ink, #101831); }
+.rc-stats div:nth-child(2) b { color: var(--link, #0E2A6B); }
+.rc-tabs button.on { background: var(--primary, #0E2A6B); }
+@media (prefers-color-scheme: dark) { .rc-tabs button.on { background: #3D6BE0; } .rc-note { color: var(--ink); } }

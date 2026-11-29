@@ -245,7 +245,7 @@ export default function RegisterClub() {
     const on = () => {
       const h = heroRef.current?.getBoundingClientRect().bottom ?? 0;
       const f = formRef.current?.getBoundingClientRect().top ?? 9999;
-      setSticky(h < 0 && f > window.innerHeight * 0.6);
+      setSticky(h < 0 && f > window.innerHeight); // some quando o formulário aparece
     };
     window.addEventListener('scroll', on, { passive: true });
     return () => window.removeEventListener('scroll', on);
