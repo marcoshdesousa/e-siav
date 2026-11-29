@@ -49,8 +49,9 @@ r.post('/albuns/pix/aviso', webhook); // endereço antigo
 
 // ---------- Equipe ----------
 const LIST_SQL = `SELECT p.id, p.purpose, p.title, p.amount_cents, p.txid, p.identifier, p.status, p.created_at, p.notified_at, p.paid_at,
-    COALESCE(m.name, 'Clube (plano do clube)') AS member_name, m.code AS member_code, c.name AS club_name, u.name AS unit_name
-  FROM payments p LEFT JOIN members m ON m.id = p.member_id JOIN clubs c ON c.id = COALESCE(p.club_id, m.club_id) LEFT JOIN units u ON u.id = m.unit_id`;
+    COALESCE(m.name, CASE WHEN p.purpose = 'clube-novo' THEN 'Registro de clube novo' ELSE 'Clube (plano do clube)' END) AS member_name, m.code AS member_code,
+    COALESCE(c.name, p.title) AS club_name, u.name AS unit_name
+  FROM payments p LEFT JOIN members m ON m.id = p.member_id LEFT JOIN clubs c ON c.id = COALESCE(p.club_id, m.club_id) LEFT JOIN units u ON u.id = m.unit_id`;
 r.get('/admin/pagamentos', admin, (req, res) => {
   const status = ['aberto', 'aguardando', 'pago', 'recusado', 'cancelado'].includes(req.query.status) ? req.query.status : 'aguardando';
   res.json({

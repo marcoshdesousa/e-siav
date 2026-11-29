@@ -75,7 +75,8 @@ function InstallSection() {
 export default function Login() {
   const { actor, login } = useAuth();
   const nav = useNavigate();
-  const [mode, setMode] = useState('membros');
+  // ?clube: já abre no login do clube (ex.: depois de registrar o clube).
+  const [mode, setMode] = useState(() => (new URLSearchParams(window.location.search).has('clube') ? 'clube' : 'membros'));
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [show, setShow] = useState(false);

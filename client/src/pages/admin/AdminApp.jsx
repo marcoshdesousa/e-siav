@@ -145,7 +145,7 @@ function ClubForm({ item, nextNumber, districts, onClose, onCreated, onSaved }) 
           <textarea rows={3} value={f.associate_directors} onChange={(e) => setF({ ...f, associate_directors: e.target.value })} placeholder={'Ex.: Ana Souza\nJoão Lima'} />
         </Field>
         <div className="grid2">
-          <Field label="O clube" hint={f.club_billing === 'pago' ? 'Paga R$ 15 por mês (já começa com 30 dias)' : 'Nunca vê cobrança'}>
+          <Field label="O clube" hint={f.club_billing === 'pago' ? 'Paga R$ 15,85 por mês (já começa com 30 dias)' : 'Nunca vê cobrança'}>
             <select value={f.club_billing} onChange={(e) => setF({ ...f, club_billing: e.target.value })}>
               <option value="pago">Pago</option><option value="gratis">Grátis</option>
             </select>

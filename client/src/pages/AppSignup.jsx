@@ -1,10 +1,10 @@
-// Criar conta pelo app (sem o link de um clube) e Registrar clube (manda os dados no WhatsApp da equipe).
+// Criar conta pelo app (sem o link de um clube). Registrar clube fica em RegisterClub.jsx.
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Award, CheckCircle2, Compass, Info, KeyRound, MessageCircle, Tent } from 'lucide-react';
+import { ArrowLeft, Award, CheckCircle2, Compass, Info, KeyRound } from 'lucide-react';
 import { api } from '../api.js';
 import { useAuth } from '../auth.jsx';
-import { Button, Card, Field, LogoHorizontal, useAsync, useLoad } from '../ui.jsx';
+import { Button, Card, Field, LogoHorizontal, useAsync } from '../ui.jsx';
 import './club-signup.css';
 
 const ageOf = (d) => {
@@ -104,54 +104,3 @@ export function CreateAccount() {
   );
 }
 
-const UFS = ['AC', 'AL', 'AP', 'AM', 'BA', 'CE', 'DF', 'ES', 'GO', 'MA', 'MT', 'MS', 'MG', 'PA', 'PB', 'PR', 'PE', 'PI', 'RJ', 'RN', 'RS', 'RO', 'RR', 'SC', 'SP', 'SE', 'TO'];
-
-/** Registrar clube: preenche os dados e manda tudo pronto no WhatsApp da equipe. */
-export function RegisterClub() {
-  const wa = useLoad(() => api.get('/public/whatsapp'));
-  const [f, setF] = useState({ club: '', church: '', uf: '', city: '', district: '' });
-  const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
-  const ready = f.club.trim() && f.church.trim() && f.uf && f.city.trim() && f.district.trim();
-  const number = wa.data?.number;
-  const text = [
-    'Olá! Quero registrar o meu clube no App do DBV.',
-    '',
-    `*Clube:* ${f.club.trim()}`,
-    `*Igreja:* ${f.church.trim()}`,
-    `*Estado:* ${f.uf}`,
-    `*Cidade:* ${f.city.trim()}`,
-    `*Bairro:* ${f.district.trim()}`,
-  ].join('\n');
-  const send = () => window.open(`https://wa.me/${number}?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
-  return (
-    <div className="csu">
-      <Top />
-      <div className="csu-club">
-        <span className="csu-ico"><Tent size={30} /></span>
-        <div>
-          <small>Registrar clube</small>
-          <h1>Coloque o seu clube no App do DBV</h1>
-        </div>
-      </div>
-      <Card className="csu-card">
-        <div className="form">
-          <Field label="Nome do clube"><input value={f.club} onChange={set('club')} placeholder="Ex.: Clube Águias do Vale" /></Field>
-          <Field label="Nome da igreja"><input value={f.church} onChange={set('church')} placeholder="Ex.: IASD Central" /></Field>
-          <div className="row">
-            <Field label="Estado">
-              <select value={f.uf} onChange={set('uf')}>
-                <option value="">UF</option>
-                {UFS.map((u) => <option key={u} value={u}>{u}</option>)}
-              </select>
-            </Field>
-            <Field label="Cidade"><input value={f.city} onChange={set('city')} placeholder="Cidade" /></Field>
-          </div>
-          {f.uf && f.city.trim() && <Field label="Bairro"><input value={f.district} onChange={set('district')} placeholder="Bairro da igreja" /></Field>}
-          {wa.data && !number && <p className="small muted">O WhatsApp da equipe ainda não foi configurado. Tente de novo mais tarde.</p>}
-          <Button block disabled={!ready || !number} onClick={send}><MessageCircle size={18} /> Enviar no WhatsApp</Button>
-          <p className="small muted center">Os dados vão prontos na mensagem para a nossa equipe. Depois é só aguardar o retorno.</p>
-        </div>
-      </Card>
-    </div>
-  );
-}

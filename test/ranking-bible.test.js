@@ -198,7 +198,7 @@ test('plano do clube: 30 dias ao começar; vencido, o portal continua e o desbra
   const aguias = await login('clube', 'aguias', 'AG2026');
   const st = (await aguias.get('/club/plano')).body;
   assert.ok(['ok', 'gratis'].includes(st.status.state), 'clube começa com o plano em dia');
-  assert.deepEqual(st.plans.map((p) => [p.id, p.price_cents]), [['mensal', 1500]], 'só mensal');
+  assert.deepEqual(st.plans.map((p) => [p.id, p.price_cents]), [['mensal', 1585]], 'só mensal');
   const setUntil = (iso) => {
     const db = new DatabaseSync(path.join(dataDir, 'dbv.sqlite'));
     try { db.prepare('UPDATE clubs SET paid_until = ? WHERE code = ?').run(iso, '4821'); } finally { db.close(); }
@@ -216,7 +216,7 @@ test('plano do clube: 30 dias ao começar; vencido, o portal continua e o desbra
   // O portal do clube continua funcionando; o clube paga e volta para todos.
   await admin.put('/admin/pagamentos-config/pix', { key: 'pix@appdodbv.com', name: 'App do DBV', city: 'Palmares' });
   const pay = (await aguias.post('/club/plano/assinar', { plan: 'mensal' })).body;
-  assert.equal(pay.amount_cents, 1500);
+  assert.equal(pay.amount_cents, 1585);
   assert.equal((await admin.post(`/admin/pagamentos/${pay.id}/confirmar`)).status, 200);
   assert.equal((await aguias.get('/club/plano')).body.status.state, free ? 'gratis' : 'ok');
 });

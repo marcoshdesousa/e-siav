@@ -1,0 +1,48 @@
+/* Registrar clube: apresentação, cadastro e Pix */
+.rc { min-height: 100vh; background: var(--bg, #f4f6fb); color: var(--text, #0f172a); }
+.rc-top { display: flex; justify-content: center; padding: .9rem 16px; background: #0E2A6B; }
+.rc-top a { display: inline-flex; align-items: center; gap: .5rem; color: #fff; text-decoration: none; font: 800 1rem var(--font-title); }
+.rc-top img { width: 28px; height: 28px; }
+.rc-hero { text-align: center; padding: 2.2rem 16px 2.6rem; color: #fff; background: #0E2A6B; position: relative; overflow: hidden; }
+.rc-hero::before, .rc-hero::after { content: ''; position: absolute; width: 0; height: 0; border-style: solid; }
+.rc-hero::before { left: -40px; top: -10px; border-width: 120px 90px 0 90px; border-color: #E92A2F transparent transparent transparent; transform: rotate(-12deg); opacity: .95; }
+.rc-hero::after { right: -70px; bottom: -40px; border-width: 0 70px 100px 70px; border-color: transparent transparent #F9C71D transparent; transform: rotate(-8deg); }
+.rc-hero > * { position: relative; z-index: 1; }
+.rc-hero-logo { width: 96px; height: 96px; }
+.rc-hero h1 { margin: .8rem auto .5rem; max-width: 560px; font: 800 clamp(1.8rem, 7vw, 2.6rem)/1.1 var(--font-title); color: #fff; letter-spacing: -.02em; }
+.rc-hero h1 b { color: #F9C71D; }
+.rc-hero p { margin: 0 auto 1.2rem; max-width: 520px; opacity: .88; font-size: 1.02rem; }
+.rc-price { display: inline-flex; align-items: center; gap: .8rem; padding: .7rem 1.1rem; border-radius: 18px; background: rgba(255, 255, 255, .1); border: 1px solid rgba(255, 255, 255, .18); margin-bottom: 1.1rem; text-align: left; }
+.rc-price strong { font: 800 1.9rem var(--font-title); color: #F9C71D; }
+.rc-price span { font-size: .8rem; line-height: 1.3; opacity: .9; }
+.rc-hero .btn { background: #F9C71D; color: #0E2A6B; font-weight: 800; padding: .9rem 1.6rem; font-size: 1.02rem; }
+.rc-link { display: block; margin: .9rem auto 0; background: none; border: 0; color: #fff; text-decoration: underline; font: 700 .88rem var(--font); cursor: pointer; opacity: .85; }
+.rc-wrap { max-width: 760px; margin: 0 auto; padding: 0 16px 2.5rem; }
+.rc-sec { margin-top: 2rem; }
+.rc-sec h2 { margin: .35rem 0 1rem; font: 800 1.45rem/1.2 var(--font-title); }
+.rc-kicker { display: inline-block; font-size: .72rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: #fff; background: #E92A2F; padding: .22rem .65rem; border-radius: 999px; }
+.rc-kicker.yellow { background: #F9C71D; color: #0E2A6B; }
+.rc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: .6rem; }
+.rc-feat { display: flex; gap: .8rem; align-items: flex-start; padding: .9rem; border-radius: 16px; background: var(--surface, #fff); border: 1px solid var(--card-border, #e2e8f0); }
+.rc-feat-ico { width: 44px; height: 44px; flex: none; border-radius: 13px; display: grid; place-items: center; color: #fff; background: #0E2A6B; }
+.rc-sec:nth-of-type(2) .rc-feat-ico { background: #E92A2F; }
+.rc-feat b { display: block; font-size: .98rem; }
+.rc-feat p { margin: .15rem 0 0; font-size: .86rem; color: var(--muted, #64748b); }
+.rc-note { display: flex; gap: .55rem; align-items: flex-start; margin-top: .8rem; padding: .8rem .9rem; border-radius: 14px; background: color-mix(in srgb, #F9C71D 16%, var(--surface, #fff)); font-size: .88rem; }
+.rc-note svg { flex: none; color: #16a34a; margin-top: .1rem; }
+.rc-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: .6rem; }
+.rc-steps li { display: flex; gap: .8rem; align-items: flex-start; padding: .9rem; border-radius: 16px; background: var(--surface, #fff); border: 1px solid var(--card-border, #e2e8f0); }
+.rc-steps li > span { width: 34px; height: 34px; flex: none; border-radius: 50%; display: grid; place-items: center; background: #F9C71D; color: #0E2A6B; font: 800 1rem var(--font-title); }
+.rc-steps b { display: block; }
+.rc-steps p { margin: .15rem 0 0; font-size: .86rem; color: var(--muted, #64748b); }
+.rc-form-sec { scroll-margin-top: 16px; }
+.rc-card { background: var(--surface, #fff); border: 1px solid var(--card-border, #e2e8f0); border-radius: 22px; padding: 1.2rem 1.1rem; margin-top: 1.2rem; }
+.rc-h { display: flex; align-items: center; gap: .5rem; margin: 0 0 .9rem; font: 800 1.2rem var(--font-title); }
+.rc-h svg { color: #E92A2F; }
+.rc-done { text-align: center; }
+.rc-done h2 { margin: .7rem 0 .3rem; font: 800 1.35rem var(--font-title); }
+.rc-done-ico { width: 80px; height: 80px; margin: 0 auto; border-radius: 50%; display: grid; place-items: center; color: #fff; background: #16a34a; }
+.rc-cred { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; margin: 1rem 0 .4rem; }
+.rc-cred div { padding: .9rem .6rem; border-radius: 16px; background: #0E2A6B; color: #fff; }
+.rc-cred small { display: block; font-size: .72rem; text-transform: uppercase; letter-spacing: .08em; opacity: .8; }
+.rc-cred b { font: 800 1.7rem var(--font-title); letter-spacing: .06em; color: #F9C71D; }

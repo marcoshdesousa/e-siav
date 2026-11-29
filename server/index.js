@@ -34,6 +34,7 @@ import signupRoutes from './routes/signup.js';
 import devotionalRoutes from './routes/devotional.js';
 import plusRoutes from './routes/plus.js';
 import formRoutes from './routes/forms.js';
+import clubRegisterRoutes from './routes/clubRegister.js';
 import { testPlusOnce } from './plus.js';
 import { ensureAppClub } from './appBrasil.js';
 import { bibleStartTodayOnce } from './bible.js';
@@ -91,7 +92,7 @@ app.use(districtAdminGuard);
 
 const api = express.Router();
 api.get('/health', (_req, res) => res.json({ ok: true }));
-for (const r of [authRoutes, publicRoutes, adminRoutes, clubRoutes, requirementRoutes, contentRoutes, rankingRoutes, meRoutes, fileRoutes, announcementRoutes, achievementRoutes, clubEventRoutes, clubToolRoutes, supportRoutes, gameRoutes, albumRoutes, paymentRoutes, learningRoutes, bomLiderRoutes, signupRoutes, devotionalRoutes, plusRoutes, certificateRoutes, clubPlanRoutes, transferRoutes, formRoutes]) api.use(r);
+for (const r of [authRoutes, publicRoutes, adminRoutes, clubRoutes, requirementRoutes, contentRoutes, rankingRoutes, meRoutes, fileRoutes, announcementRoutes, achievementRoutes, clubEventRoutes, clubToolRoutes, supportRoutes, gameRoutes, albumRoutes, paymentRoutes, learningRoutes, bomLiderRoutes, signupRoutes, devotionalRoutes, plusRoutes, certificateRoutes, clubPlanRoutes, transferRoutes, formRoutes, clubRegisterRoutes]) api.use(r);
 api.use((_req, _res, next) => next(new HttpError(404, 'Rota não encontrada')));
 app.use('/api', api);
 

@@ -878,3 +878,37 @@ test('modo teste: o geral libera tudo (jogos, DBV+ e liderança sem assinatura) 
   const t3 = await login('membros', 'davi');
   if (!t3.actor.plus) assert.equal((await t3.post('/jogos/memoria/pontos', { score: 5 })).status, before === 200 ? 200 : 402, 'volta ao normal');
 });
+
+test('registrar clube pelo app: dados, Pix de R$ 15,85, a equipe confirma e o clube é criado com código e senha', async () => {
+  const admin = await login('membros', 'admin', 'admin123');
+  await admin.put('/admin/pagamentos-config/pix', { key: 'pix@appdodbv.com', name: 'App do DBV', city: 'Palmares' });
+  const pub = async (method, url, body) => {
+    const r = await fetch(BASE + url, { method, headers: { 'Content-Type': 'application/json' }, body: body && JSON.stringify(body) });
+    return { status: r.status, body: await r.json().catch(() => null) };
+  };
+  const info = (await pub('GET', '/public/registrar-clube')).body;
+  assert.equal(info.price_cents, 1585);
+  assert.ok(info.districts.length);
+  assert.equal((await pub('POST', '/public/registrar-clube', { club: 'Sol', director: 'Ana', church: 'IASD', uf: 'SP', city: 'X' })).status, 400, 'precisa do WhatsApp e do distrito');
+  const r = (await pub('POST', '/public/registrar-clube', {
+    club: 'Clube Estrela do Mar', director: 'Paulo Souza', phone: '(81) 99999-1234', church: 'IASD Central', uf: 'PE', city: 'Recife', district_name: 'Distrito Litoral',
+  })).body;
+  assert.ok(r.token);
+  assert.equal(r.payment.amount_cents, 1585);
+  let st = (await pub('GET', `/public/registrar-clube/${r.token}`)).body;
+  assert.equal(st.club, null, 'antes de pagar não tem clube');
+  assert.equal((await pub('POST', `/public/registrar-clube/${r.token}/paguei`)).status, 200);
+  const list = (await admin.get('/admin/pagamentos?status=aguardando')).body.rows;
+  const p = list.find((x) => x.id === r.payment.id);
+  assert.ok(p, 'aparece para a equipe confirmar');
+  await admin.post(`/admin/pagamentos/${p.id}/confirmar`);
+  st = (await pub('GET', `/public/registrar-clube/${r.token}`)).body;
+  assert.equal(st.club.name, 'Clube Estrela do Mar');
+  assert.match(st.club.code, /^\d{4}$/);
+  const novo = await login('clube', st.club.code, st.club.password);
+  assert.equal(novo.actor.type, 'club');
+  const ov = (await novo.get('/club/overview')).body;
+  assert.equal(ov.district_name, 'Distrito Litoral', 'distrito novo criado');
+  assert.equal((await novo.get('/club/plano')).body.status.state === 'vencido', false, 'já começa com o plano em dia');
+  assert.equal((await pub('GET', '/public/registrar-clube/token-errado')).status, 404);
+});

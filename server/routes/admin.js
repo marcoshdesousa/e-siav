@@ -2,12 +2,12 @@ import { Router } from 'express';
 import { all, get, run, tx } from '../db.js';
 import { adminDistrict, requireAuth, requireGeneral, setLogin, getUsername } from '../auth.js';
 import { imageUpload, fileUrl, attachmentUpload } from '../uploads.js';
-import { NOME_UNIDADE_LIDERANCA } from '../config.js';
 import { listMembers, listUnits, memberFicha } from '../clubData.js';
 import { clubProfile } from '../profiles.js';
 import { deleteAdmin, deleteClub, deleteDistrict, deleteMember } from '../accounts.js';
 import { clubStatus, startClubPlan } from '../clubPlan.js';
-import { fail, int, str, validDate, parseJson, memberKind, newClubCode, newClubNumber, newClubPassword, newUnitPin, clubDisplayName } from '../util.js';
+import { createClub } from '../clubCreate.js';
+import { fail, int, str, validDate, parseJson, memberKind, clubDisplayName } from '../util.js';
 
 // Painel do Administrador Geral.
 // Observação: não existe aqui nenhuma rota que altere nome ou dados de membros —
@@ -101,20 +101,8 @@ r.post('/admin/clubs', (req, res) => {
   if (!name || clubDisplayName(0, name) === 'Clube ') fail(400, 'Informe o nome do clube');
   if (!director) fail(400, 'Informe o nome do diretor do clube');
   if (!get('SELECT 1 FROM districts WHERE id = ?', districtId)) fail(400, 'Distrito inválido');
-  const password = newClubPassword();
-  const out = tx(() => {
-    const code = newClubCode();
-    const number = newClubNumber();
-    const full = clubDisplayName(number, name);
-    const id = Number(run('INSERT INTO clubs (district_id, name, number, code, director_name, associate_directors, club_billing, member_billing) VALUES (?,?,?,?,?,?,?,?)',
-      districtId, full, number, code, director, associates(req.body.associate_directors), billingOf(req.body.club_billing, 'pago'),
-      billingOf(req.body.club_billing, 'pago') === 'pago' ? 'gratis' : billingOf(req.body.member_billing, 'gratis')).lastInsertRowid);
-    run('INSERT INTO units (club_id, name, is_leadership, pin) VALUES (?, ?, 1, ?)', id, NOME_UNIDADE_LIDERANCA, newUnitPin(id, (p) => p === password));
-    setLogin('club', id, 'cla' + code, password);
-    startClubPlan(id); // já entra com os primeiros 30 dias do plano do clube
-    return { id, code, number, name: full };
-  });
-  res.json({ ...out, password });
+  const cb = billingOf(req.body.club_billing, 'pago');
+  res.json(createClub({ districtId, name, director, associates: associates(req.body.associate_directors), clubBilling: cb, memberBilling: cb === 'pago' ? 'gratis' : billingOf(req.body.member_billing, 'gratis') }));
 });
 
 r.put('/admin/clubs/:id', (req, res) => {

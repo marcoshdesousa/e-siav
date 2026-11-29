@@ -1,4 +1,4 @@
-// Plano do clube: o clube paga R$ 15 a cada 30 dias (só mensal) pelo portal do clube; o administrador
+// Plano do clube: o clube paga R$ 15,85 a cada 30 dias (só mensal) pelo portal do clube; o administrador
 // pode deixar o clube grátis. Os membros NÃO dependem do plano do clube: o desbravador usa o app de
 // graça e a liderança (16 anos ou mais) assina o DBV (R$ 1,90) ou o DBV+ (R$ 3,90), com 7 dias grátis
 // (server/plus.js). Janeiro e dezembro são grátis para todos os clubes (férias) e não gastam os dias
@@ -7,7 +7,7 @@
 import { get, run } from './db.js';
 
 export const CLUB_PLANS = {
-  mensal: { id: 'mensal', name: 'Plano do clube (30 dias)', price_cents: 1500, days: 30 },
+  mensal: { id: 'mensal', name: 'Plano do clube (30 dias)', price_cents: 1585, days: 30 },
 };
 export const GRACE_DAYS = 3;
 export const FIRST_DAYS = 30;

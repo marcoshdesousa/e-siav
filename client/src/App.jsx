@@ -1,6 +1,7 @@
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom';
 import ClubSignup from './pages/ClubSignup.jsx';
-import { CreateAccount, RegisterClub } from './pages/AppSignup.jsx';
+import { CreateAccount } from './pages/AppSignup.jsx';
+import RegisterClub from './pages/RegisterClub.jsx';
 import { AuthProvider, homeFor, useAuth } from './auth.jsx';
 import { Notices, Spinner } from './ui.jsx';
 import { CropHost } from './cropper.jsx';
