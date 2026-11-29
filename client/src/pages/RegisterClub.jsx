@@ -261,7 +261,6 @@ export default function RegisterClub() {
         <div className="rc-top"><Link to="/"><img src="/marca/logo.svg" alt="" /> App do DBV</Link><Link to="/entrar?clube" className="rc-top-in">Entrar</Link></div>
         <div className="rc-hero-grid">
           <div className="rc-hero-text">
-            <span className="rc-badge"><Sparkles size={14} /> Novo: crie o seu clube sozinho</span>
             <h1>O seu clube <span className="rc-hl">mais vivo</span> no <b>App do DBV</b></h1>
             <p>Organize a diretoria, motive os desbravadores e premie quem se dedica. Tudo pelo celular.</p>
             <div className="rc-cta">
