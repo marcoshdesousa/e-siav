@@ -14,31 +14,98 @@ import './register-club.css';
 const UFS = ['AC', 'AL', 'AP', 'AM', 'BA', 'CE', 'DF', 'ES', 'GO', 'MA', 'MT', 'MS', 'MG', 'PA', 'PB', 'PR', 'PE', 'PI', 'RJ', 'RN', 'RS', 'RO', 'RR', 'SC', 'SP', 'SE', 'TO'];
 
 const FOR_CLUB = [
-  [ClipboardCheck, 'Requisitos', 'Crie requisitos para desbravadores, para a liderança ou para todos, com relatório, foto e quiz.'],
-  [Trophy, 'Rankings', 'Ranking de desbravadores, da liderança e das unidades. Finalize e entregue troféus e molduras.'],
-  [Flag, 'Unidades', 'Cada unidade com logo, senha e portal próprio para cumprir os requisitos.'],
-  [ClipboardList, 'Formulários', 'Enquetes e avaliações por link, sem login, com as respostas e a planilha.'],
-  [Users, 'Secretaria', 'Membros, fichas, aniversariantes, contatos e transferências.'],
-  [Wallet, 'Tesouraria', 'O balancete do clube organizado, entradas e saídas.'],
-  [CalendarDays, 'Eventos e anúncios', 'Avise todo mundo e registre quem participou.'],
-  [Award, 'Certificados de honra', 'Os vencedores recebem troféu e certificado para mostrar.'],
+  [ClipboardCheck, 'Requisitos', 'Crie requisitos para desbravadores, para a liderança ou para todos, com relatório, foto e quiz.', 'c1'],
+  [Trophy, 'Rankings', 'Ranking de desbravadores, da liderança e das unidades. Finalize e entregue troféus e molduras.', 'c2'],
+  [Flag, 'Unidades', 'Cada unidade com logo, senha e portal próprio para cumprir os requisitos.', 'c3'],
+  [ClipboardList, 'Formulários', 'Enquetes e avaliações por link, sem login, com as respostas e a planilha.', 'c4'],
+  [Users, 'Secretaria', 'Membros, fichas, aniversariantes, contatos e transferências.', 'c5'],
+  [Wallet, 'Tesouraria', 'O balancete do clube organizado, entradas e saídas.', 'c6'],
+  [CalendarDays, 'Eventos e anúncios', 'Avise todo mundo e registre quem participou.', 'c7'],
+  [Award, 'Certificados de honra', 'Os vencedores recebem troféu e certificado para mostrar.', 'c8'],
 ];
 const FOR_MEMBERS = [
-  [Gamepad2, 'Mini-jogos', 'Mais de 30 jogos com ranking do Brasil todo mês.'],
-  [BookOpenText, 'Ano Bíblico', 'A Bíblia em um ano, com áudio, quiz e sequência de dias.'],
-  [Sparkles, 'Meditação Diária', 'Uma mensagem por dia, com áudio e perguntas.'],
-  [BookOpen, 'Escola Sabatina', 'A lição do dia para juvenis, adolescentes e jovens.'],
-  [Flame, 'Bom de Bíblia', '1000 fases de perguntas, do fácil ao extremo.'],
-  [Sticker, 'Álbum de figurinhas', 'Figurinhas bíblicas para colecionar e trocar.'],
-  [Frame, 'Molduras e troféus', 'Conquistas que aparecem no perfil de cada membro.'],
-  [GraduationCap, 'Cursos', 'Cursos em aulas para desbravadores e liderança.'],
+  [Gamepad2, 'Mini-jogos', 'Mais de 30 jogos com ranking do Brasil todo mês.', 'c2'],
+  [BookOpenText, 'Ano Bíblico', 'A Bíblia em um ano, com áudio, quiz e sequência de dias.', 'c1'],
+  [Sparkles, 'Meditação Diária', 'Uma mensagem por dia, com áudio e perguntas.', 'c4'],
+  [BookOpen, 'Escola Sabatina', 'A lição do dia para juvenis, adolescentes e jovens.', 'c3'],
+  [Flame, 'Bom de Bíblia', '1000 fases de perguntas, do fácil ao extremo.', 'c8'],
+  [Sticker, 'Álbum de figurinhas', 'Figurinhas bíblicas para colecionar e trocar.', 'c6'],
+  [Frame, 'Molduras e troféus', 'Conquistas que aparecem no perfil de cada membro.', 'c7'],
+  [GraduationCap, 'Cursos', 'Cursos em aulas para desbravadores e liderança.', 'c5'],
+];
+const MARQUEE = ['Ano Bíblico', 'Mini-jogos', 'Rankings', 'Molduras', 'Troféus', 'Formulários', 'Meditação', 'Escola Sabatina', 'Figurinhas', 'Unidades', 'Bom de Bíblia', 'Cursos', 'Certificados', 'Tesouraria'];
+const FAQ = [
+  ['Quanto custa?', 'R$ 15,85 a cada 30 dias para o clube. Janeiro e dezembro são grátis e não gastam os dias pagos.'],
+  ['Os desbravadores pagam?', 'Não. Os desbravadores do clube usam o app de graça. A liderança (16 anos ou mais) assina à parte, com 7 dias grátis para conhecer.'],
+  ['Quando o clube fica pronto?', 'Assim que o Pix é confirmado. O código e a senha do clube aparecem na mesma página, na hora.'],
+  ['Como os membros entram?', 'No Sistema do Clube você cadastra os membros ou manda o link de inscrição. Cada membro entra com o código dele.'],
+  ['Preciso de computador?', 'Não. Tudo funciona pelo celular, e dá para instalar o app na tela inicial.'],
 ];
 
-function Feature({ f: [Ico, title, text] }) {
+/** Aparece suave quando chega na tela (uma vez). */
+function useReveal() {
+  useEffect(() => {
+    const els = document.querySelectorAll('.rv');
+    if (!('IntersectionObserver' in window)) { els.forEach((e) => e.classList.add('in')); return undefined; }
+    const io = new IntersectionObserver((list) => list.forEach((x) => { if (x.isIntersecting) { x.target.classList.add('in'); io.unobserve(x.target); } }), { threshold: 0.12 });
+    els.forEach((e) => io.observe(e));
+    return () => io.disconnect();
+  });
+}
+
+/** Número que conta até o valor quando aparece. */
+function Counter({ to, suffix = '' }) {
+  const ref = useRef(null);
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return undefined;
+    let raf;
+    const io = new IntersectionObserver(([x]) => {
+      if (!x.isIntersecting) return;
+      io.disconnect();
+      const t0 = performance.now();
+      const step = (t) => { const k = Math.min(1, (t - t0) / 1400); setN(Math.round(to * (1 - (1 - k) ** 3))); if (k < 1) raf = requestAnimationFrame(step); };
+      raf = requestAnimationFrame(step);
+    });
+    io.observe(el);
+    return () => { io.disconnect(); cancelAnimationFrame(raf); };
+  }, [to]);
+  return <b ref={ref}>{n.toLocaleString('pt-BR')}{suffix}</b>;
+}
+
+function Feature({ f: [Ico, title, text, color], i }) {
   return (
-    <div className="rc-feat">
+    <div className={`rc-feat rv ${color}`} style={{ '--d': `${(i % 4) * 70}ms` }}>
       <span className="rc-feat-ico"><Ico size={22} /></span>
       <div><b>{title}</b><p>{text}</p></div>
+    </div>
+  );
+}
+
+/** Celular de mentira mostrando o app (perfil com moldura, sequência e ranking). */
+function PhoneMock() {
+  return (
+    <div className="rc-phone" aria-hidden="true">
+      <div className="rc-phone-screen">
+        <div className="rc-ph-head"><img src="/marca/logo.svg" alt="" /> App do DBV</div>
+        <div className="rc-ph-profile">
+          <span className="rc-ph-avatar"><i>AV</i></span>
+          <b>Ana Vitória</b>
+          <small>Desbravadora · 12 anos</small>
+        </div>
+        <div className="rc-ph-streak"><Flame size={16} /> <b>27 dias</b> de Ano Bíblico</div>
+        <div className="rc-ph-rank">
+          {[['1º', 'Unidade Águias', 980], ['2º', 'Unidade Leões', 870], ['3º', 'Unidade Falcões', 815]].map(([pos, name, pts], k) => (
+            <div key={name} style={{ '--d': `${k * 120 + 600}ms` }}><span>{pos}</span><em>{name}</em><strong>{pts}</strong></div>
+          ))}
+        </div>
+        <div className="rc-ph-req"><ClipboardCheck size={18} /><span><b>Requisito: Nó direito</b>+50 pontos</span><em>Aprovado</em></div>
+        <div className="rc-ph-games"><Gamepad2 size={15} /> Ranking dos jogos do mês</div>
+      </div>
+      <span className="rc-float f1"><Trophy size={18} /> Troféu</span>
+      <span className="rc-float f2"><Frame size={18} /> Moldura</span>
+      <span className="rc-float f3"><Sparkles size={18} /> +10 pts</span>
     </div>
   );
 }
@@ -159,11 +226,25 @@ export default function RegisterClub() {
   const [params, setParams] = useSearchParams();
   const nav = useNavigate();
   const [info, setInfo] = useState(null);
+  const [tab, setTab] = useState('clube');
+  const [sticky, setSticky] = useState(false);
   const formRef = useRef(null);
+  const heroRef = useRef(null);
+  useReveal();
   // O pedido fica no link (?pedido=...) e guardado neste aparelho para voltar depois.
   const saved = (() => { try { return localStorage.getItem('dbv-registro-clube'); } catch { return null; } })();
   const token = params.get('pedido');
   useEffect(() => { api.get('/public/registrar-clube').then(setInfo).catch(() => setInfo({ price_cents: 1585, pay: false, districts: [] })); }, []);
+  // Botão "Criar meu clube" fixo embaixo depois que passa do topo (e some perto do formulário).
+  useEffect(() => {
+    const on = () => {
+      const h = heroRef.current?.getBoundingClientRect().bottom ?? 0;
+      const f = formRef.current?.getBoundingClientRect().top ?? 9999;
+      setSticky(h < 0 && f > window.innerHeight * 0.6);
+    };
+    window.addEventListener('scroll', on, { passive: true });
+    return () => window.removeEventListener('scroll', on);
+  }, [token]);
   const created = (t) => {
     try { localStorage.setItem('dbv-registro-clube', t); } catch { /* sem armazenamento */ }
     setParams({ pedido: t });
@@ -180,40 +261,83 @@ export default function RegisterClub() {
       </div>
     );
   }
+  const list = tab === 'clube' ? FOR_CLUB : FOR_MEMBERS;
   return (
     <div className="rc">
-      <div className="rc-top"><Link to="/"><img src="/marca/logo.svg" alt="" /> App do DBV</Link></div>
-      <header className="rc-hero">
-        <img src="/marca/logo.svg" alt="" className="rc-hero-logo" />
-        <h1>Seu clube no <b>App do DBV</b></h1>
-        <p>Tudo o que a diretoria precisa para organizar o clube e tudo o que os desbravadores amam, num lugar só.</p>
-        <div className="rc-price"><strong>{price}</strong><span>a cada 30 dias<br />Janeiro e dezembro são grátis</span></div>
-        <Button onClick={goForm}><Tent size={18} /> Criar meu clube</Button>
-        {saved && <button type="button" className="rc-link" onClick={() => nav(`/registrar-clube?pedido=${saved}`)}>Já fiz um pedido: ver o meu pedido</button>}
+      <header className="rc-hero" ref={heroRef}>
+        <div className="rc-shapes" aria-hidden="true">{Array.from({ length: 9 }, (_, n) => <i key={n} className={`s${n}`} />)}</div>
+        <div className="rc-top"><Link to="/"><img src="/marca/logo.svg" alt="" /> App do DBV</Link><Link to="/entrar?clube" className="rc-top-in">Entrar</Link></div>
+        <div className="rc-hero-grid">
+          <div className="rc-hero-text">
+            <span className="rc-badge"><Sparkles size={14} /> Novo: crie o seu clube sozinho</span>
+            <h1>O seu clube <span className="rc-hl">mais vivo</span> no <b>App do DBV</b></h1>
+            <p>Organize a diretoria, motive os desbravadores e premie quem se dedica. Tudo pelo celular.</p>
+            <div className="rc-cta">
+              <Button onClick={goForm}><Tent size={18} /> Criar meu clube</Button>
+              <span className="rc-cta-price"><strong>{price}</strong> a cada 30 dias</span>
+            </div>
+            {saved && <button type="button" className="rc-link" onClick={() => nav(`/registrar-clube?pedido=${saved}`)}>Já fiz um pedido: ver o meu pedido</button>}
+          </div>
+          <PhoneMock />
+        </div>
       </header>
 
+      <div className="rc-marquee" aria-hidden="true"><div>{[...MARQUEE, ...MARQUEE].map((m, n) => <span key={n}>{m}</span>)}</div></div>
+
       <div className="rc-wrap">
-        <section className="rc-sec">
-          <span className="rc-kicker">Para a diretoria</span>
-          <h2>Organize o clube inteiro pelo celular</h2>
-          <div className="rc-grid">{FOR_CLUB.map((f) => <Feature key={f[1]} f={f} />)}</div>
+        <section className="rc-stats rv">
+          <div><Counter to={30} suffix="+" /><small>mini-jogos</small></div>
+          <div><Counter to={1000} /><small>fases do Bom de Bíblia</small></div>
+          <div><Counter to={365} /><small>dias de Ano Bíblico</small></div>
+          <div><Counter to={12} /><small>rankings dos jogos por ano</small></div>
         </section>
 
         <section className="rc-sec">
-          <span className="rc-kicker yellow">Para os membros</span>
-          <h2>Estudo, diversão e conquistas todo dia</h2>
-          <div className="rc-grid">{FOR_MEMBERS.map((f) => <Feature key={f[1]} f={f} />)}</div>
-          <div className="rc-note"><CheckCircle2 size={18} /><span>Os desbravadores do clube usam o app de graça. A liderança (16 anos ou mais) assina à parte, com 7 dias grátis para conhecer.</span></div>
+          <span className="rc-kicker rv">Tudo incluído</span>
+          <h2 className="rv">O que o seu clube ganha</h2>
+          <div className="rc-tabs rv" role="tablist">
+            <button type="button" role="tab" aria-selected={tab === 'clube'} className={tab === 'clube' ? 'on' : ''} onClick={() => setTab('clube')}><Users size={16} /> Para a diretoria</button>
+            <button type="button" role="tab" aria-selected={tab === 'membros'} className={tab === 'membros' ? 'on' : ''} onClick={() => setTab('membros')}><Gamepad2 size={16} /> Para os membros</button>
+          </div>
+          <div className="rc-grid" key={tab}>{list.map((f, n) => <Feature key={f[1]} f={f} i={n} />)}</div>
+          {tab === 'membros' && <div className="rc-note"><CheckCircle2 size={18} /><span>Os desbravadores do clube usam o app de graça. A liderança (16 anos ou mais) assina à parte, com 7 dias grátis para conhecer.</span></div>}
+        </section>
+
+        <section className="rc-sec rc-highlight rv">
+          <div className="rc-hl-ico"><Trophy size={30} /></div>
+          <div>
+            <h3>Competição que motiva</h3>
+            <p>Cada leitura, requisito e jogo vale pontos. No fim, os 3 primeiros ganham troféu, certificado e moldura no perfil. Todo mês tem ranking novo nos mini-jogos.</p>
+          </div>
         </section>
 
         <section className="rc-sec">
-          <span className="rc-kicker">Como funciona</span>
-          <h2>Pronto em poucos minutos</h2>
+          <span className="rc-kicker yellow rv">Como funciona</span>
+          <h2 className="rv">Pronto em poucos minutos</h2>
           <ol className="rc-steps">
-            <li><span>1</span><div><b>Preencha os dados</b><p>Nome do clube, diretor(a), igreja e distrito.</p></div></li>
-            <li><span>2</span><div><b>Pague o Pix</b><p>{price} pelos primeiros 30 dias do plano do clube.</p></div></li>
-            <li><span>3</span><div><b>Receba o código e a senha</b><p>Na hora, nesta mesma página. É só entrar e convidar os membros.</p></div></li>
+            {[['Preencha os dados', 'Nome do clube, diretor(a), igreja e distrito.'], ['Pague o Pix', `${price} pelos primeiros 30 dias do plano do clube.`], ['Receba o código e a senha', 'Na hora, nesta mesma página. É só entrar e convidar os membros.']].map(([t, d], n) => (
+              <li key={t} className="rv" style={{ '--d': `${n * 120}ms` }}><span>{n + 1}</span><div><b>{t}</b><p>{d}</p></div></li>
+            ))}
           </ol>
+        </section>
+
+        <section className="rc-sec">
+          <div className="rc-plan rv">
+            <span className="rc-plan-tag">Plano do clube</span>
+            <div className="rc-plan-price"><strong>{price}</strong><span>a cada 30 dias</span></div>
+            <ul>
+              {['Todas as ferramentas da diretoria', 'Unidades com portal próprio', 'Rankings com troféus e molduras', 'Formulários ilimitados', 'Desbravadores usam de graça', 'Janeiro e dezembro grátis'].map((x) => <li key={x}><Check size={16} strokeWidth={3} /> {x}</li>)}
+            </ul>
+            <Button block onClick={goForm}><Tent size={18} /> Quero criar o meu clube</Button>
+          </div>
+        </section>
+
+        <section className="rc-sec">
+          <span className="rc-kicker rv">Dúvidas</span>
+          <h2 className="rv">Perguntas frequentes</h2>
+          <div className="rc-faq">
+            {FAQ.map(([q, a]) => <details key={q} className="rv"><summary>{q}</summary><p>{a}</p></details>)}
+          </div>
         </section>
 
         <section ref={formRef} className="rc-sec rc-form-sec">
@@ -221,6 +345,7 @@ export default function RegisterClub() {
           <p className="small muted center">Depois de entrar, qualquer dúvida é só chamar a equipe pelo Suporte do app.</p>
         </section>
       </div>
+      <div className={'rc-sticky' + (sticky ? ' show' : '')}><Button block onClick={goForm}><Tent size={18} /> Criar meu clube · {price}</Button></div>
     </div>
   );
 }
