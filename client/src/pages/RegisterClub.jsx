@@ -14,24 +14,24 @@ import './register-club.css';
 const UFS = ['AC', 'AL', 'AP', 'AM', 'BA', 'CE', 'DF', 'ES', 'GO', 'MA', 'MT', 'MS', 'MG', 'PA', 'PB', 'PR', 'PE', 'PI', 'RJ', 'RN', 'RS', 'RO', 'RR', 'SC', 'SP', 'SE', 'TO'];
 
 const FOR_CLUB = [
-  [ClipboardCheck, 'Requisitos', 'Crie requisitos para desbravadores, para a liderança ou para todos, com relatório, foto e quiz.', 'c1'],
-  [Trophy, 'Rankings', 'Ranking de desbravadores, da liderança e das unidades. Finalize e entregue troféus e molduras.', 'c2'],
-  [Flag, 'Unidades', 'Cada unidade com logo, senha e portal próprio para cumprir os requisitos.', 'c3'],
-  [ClipboardList, 'Formulários', 'Enquetes e avaliações por link, sem login, com as respostas e a planilha.', 'c4'],
-  [Users, 'Secretaria', 'Membros, fichas, aniversariantes, contatos e transferências.', 'c5'],
-  [Wallet, 'Tesouraria', 'O balancete do clube organizado, entradas e saídas.', 'c6'],
-  [CalendarDays, 'Eventos e anúncios', 'Avise todo mundo e registre quem participou.', 'c7'],
-  [Award, 'Certificados de honra', 'Os vencedores recebem troféu e certificado para mostrar.', 'c8'],
+  [ClipboardCheck, 'Requisitos', 'Crie requisitos para desbravadores, para a liderança ou para todos, com relatório, foto e quiz.', 'c1', 'requisitos'],
+  [Trophy, 'Rankings', 'Ranking de desbravadores, da liderança e das unidades. Finalize e entregue troféus e molduras.', 'c2', 'rankings'],
+  [Flag, 'Unidades', 'Cada unidade com logo, senha e portal próprio para cumprir os requisitos.', 'c3', 'unidades'],
+  [ClipboardList, 'Formulários', 'Enquetes e avaliações por link, sem login, com as respostas e a planilha.', 'c4', 'formularios'],
+  [Users, 'Secretaria', 'Membros, fichas, aniversariantes, contatos e transferências.', 'c5', 'secretaria'],
+  [Wallet, 'Tesouraria', 'O balancete do clube organizado, entradas e saídas.', 'c6', 'tesouraria'],
+  [CalendarDays, 'Eventos e anúncios', 'Avise todo mundo e registre quem participou.', 'c7', 'eventos'],
+  [Award, 'Certificados de honra', 'Os vencedores recebem troféu e certificado para mostrar.', 'c8', 'certificados'],
 ];
 const FOR_MEMBERS = [
-  [Gamepad2, 'Mini-jogos', 'Mais de 30 jogos com ranking do Brasil todo mês.', 'c2'],
-  [BookOpenText, 'Ano Bíblico', 'A Bíblia em um ano, com áudio, quiz e sequência de dias.', 'c1'],
-  [Sparkles, 'Meditação Diária', 'Uma mensagem por dia, com áudio e perguntas.', 'c4'],
-  [BookOpen, 'Escola Sabatina', 'A lição do dia para juvenis, adolescentes e jovens.', 'c3'],
-  [Flame, 'Bom de Bíblia', '1000 fases de perguntas, do fácil ao extremo.', 'c8'],
-  [Sticker, 'Álbum de figurinhas', 'Figurinhas bíblicas para colecionar e trocar.', 'c6'],
-  [Frame, 'Molduras e troféus', 'Conquistas que aparecem no perfil de cada membro.', 'c7'],
-  [GraduationCap, 'Cursos', 'Cursos em aulas para desbravadores e liderança.', 'c5'],
+  [Gamepad2, 'Mini-jogos', 'Mais de 30 jogos com ranking do Brasil todo mês.', 'c2', 'jogos'],
+  [BookOpenText, 'Ano Bíblico', 'A Bíblia em um ano, com áudio, quiz e sequência de dias.', 'c1', 'ano-biblico'],
+  [Sparkles, 'Meditação Diária', 'Uma mensagem por dia, com áudio e perguntas.', 'c4', 'meditacao'],
+  [BookOpen, 'Escola Sabatina', 'A lição do dia para juvenis, adolescentes e jovens.', 'c3', 'escola-sabatina'],
+  [Flame, 'Bom de Bíblia', '1000 fases de perguntas, do fácil ao extremo.', 'c8', 'bom-de-biblia'],
+  [Sticker, 'Álbum de figurinhas', 'Figurinhas bíblicas para colecionar e trocar.', 'c6', 'album'],
+  [Frame, 'Molduras e troféus', 'Conquistas que aparecem no perfil de cada membro.', 'c7', 'molduras'],
+  [GraduationCap, 'Cursos', 'Cursos em aulas para desbravadores e liderança.', 'c5', 'cursos'],
 ];
 const MARQUEE = ['Ano Bíblico', 'Mini-jogos', 'Rankings', 'Molduras', 'Troféus', 'Formulários', 'Meditação', 'Escola Sabatina', 'Figurinhas', 'Unidades', 'Bom de Bíblia', 'Cursos', 'Certificados', 'Tesouraria'];
 const FAQ = [
@@ -74,11 +74,16 @@ function Counter({ to, suffix = '' }) {
   return <b ref={ref}>{n.toLocaleString('pt-BR')}{suffix}</b>;
 }
 
-function Feature({ f: [Ico, title, text, color], i }) {
+/** Cartão com uma tela de verdade do app (rolando devagar), o nome e o que faz. */
+function Feature({ f: [Ico, title, text, color, img], i }) {
   return (
-    <div className={`rc-feat rv ${color}`} style={{ '--d': `${(i % 4) * 70}ms` }}>
-      <span className="rc-feat-ico"><Ico size={22} /></span>
-      <div><b>{title}</b><p>{text}</p></div>
+    <div className={`rc-feat rv ${color}`} style={{ '--d': `${(i % 4) * 90}ms`, '--p': `${(i % 5) * -2.3}s` }}>
+      <div className="rc-shot">
+        <img src={`/demo/${img}.jpg`} alt={`Tela do app: ${title}`} loading="lazy" width="390" height="844" />
+        <span className="rc-shine" />
+        <span className="rc-feat-ico"><Ico size={20} /></span>
+      </div>
+      <div className="rc-feat-text"><b>{title}</b><p>{text}</p></div>
     </div>
   );
 }
@@ -286,10 +291,10 @@ export default function RegisterClub() {
 
       <div className="rc-wrap">
         <section className="rc-stats rv">
-          <div><Counter to={30} suffix="+" /><small>mini-jogos</small></div>
-          <div><Counter to={1000} /><small>fases do Bom de Bíblia</small></div>
-          <div><Counter to={365} /><small>dias de Ano Bíblico</small></div>
-          <div><Counter to={12} /><small>rankings dos jogos por ano</small></div>
+          <div><span className="rc-stat-ico"><Gamepad2 size={20} /></span><Counter to={30} suffix="+" /><small>mini-jogos</small></div>
+          <div><span className="rc-stat-ico"><Flame size={20} /></span><Counter to={1000} /><small>fases do Bom de Bíblia</small></div>
+          <div><span className="rc-stat-ico"><BookOpenText size={20} /></span><Counter to={365} /><small>dias de Ano Bíblico</small></div>
+          <div><span className="rc-stat-ico"><Trophy size={20} /></span><Counter to={12} /><small>rankings dos jogos por ano</small></div>
         </section>
 
         <section className="rc-sec">
