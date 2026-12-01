@@ -245,7 +245,7 @@
     doc.setFillColor(255, 255, 255); doc.roundedRect(8, 6, 58, 18, 2, 2, 'F');
     const [vale, senai] = await Promise.all([imgData('../logos/vale.png'), imgData('../logos/senai.png')]);
     const put = (img, x, label, color) => {
-      if (img) { const h = 10; const w = Math.min(24, (img.w / img.h) * h); doc.addImage(img.url, 'PNG', x, 10, w, h); } else { doc.setTextColor(...color); doc.setFont('helvetica', 'bold'); doc.setFontSize(10); doc.text(label, x + 2, 17); }
+      if (img) { let h = 11; let w = (img.w / img.h) * h; if (w > 23) { w = 23; h = (img.h / img.w) * w; } doc.addImage(img.url, 'PNG', x, 15 - h / 2, w, h); } else { doc.setTextColor(...color); doc.setFont('helvetica', 'bold'); doc.setFontSize(10); doc.text(label, x + 2, 17); }
     };
     put(vale, 11, 'VALE', TEAL);
     doc.setDrawColor(217, 213, 203); doc.line(37, 9, 37, 21);
