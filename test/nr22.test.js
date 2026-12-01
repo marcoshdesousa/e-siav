@@ -14,7 +14,7 @@ let dataDir;
 before(async () => {
   dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'nr22-'));
   server = spawn(process.execPath, ['--disable-warning=ExperimentalWarning', 'server/index.js'], {
-    env: { ...process.env, PORT: String(PORT), DATA_DIR: dataDir, JWT_SECRET: 'test', ADMIN_PASSWORD: 'admin123', NR22_GABARITO: 'BBCCCBD', PUSH_OFF: '1' },
+    env: { ...process.env, PORT: String(PORT), DATA_DIR: dataDir, JWT_SECRET: 'test', ADMIN_PASSWORD: 'admin123', NR22_GABARITO: '', PUSH_OFF: '1' },
     stdio: ['ignore', 'pipe', 'inherit'],
   });
   await new Promise((resolve, reject) => {

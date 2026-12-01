@@ -9,7 +9,7 @@ No lugar do Supabase e do GitHub Pages, a prova usa o servidor e o banco do pró
 
 ## Antes de usar
 
-1. **Gabarito (obrigatório):** no Render, em *Environment*, crie a variável `NR22_GABARITO` com as letras corretas das 7 questões, em ordem (sem espaços). O gabarito fica fora do código porque o repositório é público. Sem essa variável, as questões entram sem resposta, o site mostra "O sistema ainda não foi configurado" e o painel pede para completar o gabarito na aba Perguntas (também dá para fazer por lá).
+1. **Gabarito:** já vem preenchido no código (B, B, C, C, C, B, D) e entra sozinho no banco. Dá para mudar no painel, aba Perguntas. A variável `NR22_GABARITO`, se existir no Render, vale no lugar.
 2. **Senha do painel:** usuário `051531` e senha inicial `051531`. Entre em `/nr22/admin` e troque a senha na aba **Conta** logo no primeiro acesso. Para começar com outra senha, crie antes do primeiro deploy a variável `NR22_ADMIN_PASSWORD`.
 3. **Logos:** coloque os arquivos oficiais em `server/nr22/public/logos/vale.png` e `server/nr22/public/logos/senai.png` (PNG com fundo transparente). Sem eles, o selo mostra "VALE" e "SENAI" em texto.
 

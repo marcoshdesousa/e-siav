@@ -38,7 +38,7 @@ button { font: inherit; cursor: pointer; }
 .cover { background: var(--navy); color: #fff; border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); }
 .cover-text { padding: 20px 20px 6px; }
 .chip { display: inline-block; background: var(--yellow); color: var(--navy); font: 700 13px var(--title); letter-spacing: .08em; padding: 4px 10px; border-radius: 4px; }
-.cover h1 { font-size: 30px; line-height: 1.1; margin: 12px 0 6px; text-transform: uppercase; }
+.cover h1 { font-size: 30px; line-height: 1.1; margin: 0 0 6px; text-transform: uppercase; }
 .cover p { margin: 0; color: #cfe0e6; font-weight: 600; }
 .cover svg { display: block; width: 100%; height: auto; }
 @media (min-width: 768px) { .cover h1 { font-size: 40px; } .cover-text { padding: 26px 28px 8px; } }

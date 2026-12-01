@@ -1,8 +1,7 @@
 // Prova online "Marcação Topográfica e Cristas" (Projeto NR-22 · SENAI × Vale), separada do resto do
 // App do DBV: site do aluno em /nr22, painel em /nr22/admin e as funções em /api/nr22/rpc/<nome>.
 // Tudo é corrigido aqui no servidor: o gabarito nunca vai para o navegador durante a prova.
-// O gabarito das 7 questões iniciais vem da variável NR22_GABARITO (ex.: BBCCCBD), porque o código é
-// público; sem ela, as questões entram sem resposta e o painel pede para completar.
+// O gabarito das 7 questões iniciais já vem preenchido (e pode ser trocado no painel, aba Perguntas).
 import crypto from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -15,6 +14,8 @@ const MIN_PCT = 70;
 const GRACE_MS = 3000;
 const SILENT_MS = 45000;
 const LETTERS = ['A', 'B', 'C', 'D'];
+// Gabarito das 7 questões iniciais (pedido do professor: já vem preenchido). A variável NR22_GABARITO, se existir, vale no lugar.
+const DEFAULT_KEY = 'BBCCCBD';
 
 run(`CREATE TABLE IF NOT EXISTS nr22_questions (
   id INTEGER PRIMARY KEY, ordem INTEGER NOT NULL DEFAULT 0, enunciado TEXT NOT NULL,
@@ -77,13 +78,13 @@ const SEED = [
     'Como a crista é sempre a parte mais visível do relevo, sua marcação dispensa validação em campo quando feita por drone'],
 ];
 if (!get('SELECT 1 FROM nr22_questions LIMIT 1')) {
-  const key = String(process.env.NR22_GABARITO || '').toUpperCase().replace(/[^ABCD]/g, '');
+  const key = String(process.env.NR22_GABARITO || DEFAULT_KEY).toUpperCase().replace(/[^ABCD]/g, '');
   SEED.forEach(([e, a, b, c, d], i) => run('INSERT INTO nr22_questions (ordem, enunciado, alt_a, alt_b, alt_c, alt_d, correta) VALUES (?, ?, ?, ?, ?, ?, ?)',
     i + 1, e, a, b, c, d, key[i] || null));
 }
 // Gabarito chegou depois (variável configurada com o banco já criado): completa só o que falta.
 {
-  const key = String(process.env.NR22_GABARITO || '').toUpperCase().replace(/[^ABCD]/g, '');
+  const key = String(process.env.NR22_GABARITO || DEFAULT_KEY).toUpperCase().replace(/[^ABCD]/g, '');
   if (key) all('SELECT id, ordem FROM nr22_questions WHERE correta IS NULL AND ordem BETWEEN 1 AND 7').forEach((q) => key[q.ordem - 1] && run('UPDATE nr22_questions SET correta = ? WHERE id = ?', key[q.ordem - 1], q.id));
 }
 
