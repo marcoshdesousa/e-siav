@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0E2A3B">
+<title>Painel · Avaliação NR-22</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@700&family=Public+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/style.css?v=1">
+<link rel="stylesheet" href="../assets/admin.css?v=1">
+</head>
+<body class="adm">
+<!-- Login -->
+<section id="v-login" class="wrap login hidden">
+  <div class="brand"><span class="logos"><img src="../logos/vale.png" alt="Vale" data-fallback="VALE"><span class="div"></span><img src="../logos/senai.png" alt="SENAI" data-fallback="SENAI"></span><span class="tag">PAINEL</span></div>
+  <div class="card">
+    <h1 class="ttl">Entrar no painel</h1>
+    <p class="hint" style="margin-top:4px">Avaliação Marcação Topográfica e Cristas (NR-22)</p>
+    <div class="field" style="margin-top:14px"><label for="lg-user">Usuário</label><input id="lg-user" autocomplete="username" inputmode="numeric"></div>
+    <div class="field" style="margin-top:12px"><label for="lg-pass">Senha</label><input id="lg-pass" type="password" autocomplete="current-password"></div>
+    <div id="lg-err" class="err hidden"></div>
+    <button class="btn btn-yellow btn-big" id="lg-btn">Entrar</button>
+  </div>
+</section>
+
+<!-- Painel -->
+<section id="v-panel" class="hidden">
+  <header class="adm-top">
+    <div class="adm-top-in">
+      <span class="logos"><img src="../logos/vale.png" alt="Vale" data-fallback="VALE"><span class="div"></span><img src="../logos/senai.png" alt="SENAI" data-fallback="SENAI"></span>
+      <div class="adm-title"><b>Avaliação NR-22</b><small>Marcação Topográfica e Cristas</small></div>
+      <div class="adm-actions">
+        <button class="btn btn-sm btn-ghost" id="a-refresh">↻ Atualizar</button>
+        <button class="btn btn-sm btn-ghost" id="a-pdf">PDF geral</button>
+        <button class="btn btn-sm btn-ghost" id="a-csv">CSV</button>
+        <button class="btn btn-sm btn-red" id="a-reset">⟲ Reiniciar avaliação</button>
+      </div>
+    </div>
+    <nav class="tabs" id="tabs">
+      <button data-tab="dash" class="on">Dashboard</button>
+      <button data-tab="att">Tentativas</button>
+      <button data-tab="stats">Estatísticas</button>
+      <button data-tab="qs">Perguntas</button>
+      <button data-tab="acc">Conta</button>
+    </nav>
+  </header>
+  <main class="adm-main">
+    <div id="cfg-warn" class="notice hidden">Há perguntas ativas sem a alternativa correta. Complete o gabarito na aba Perguntas: até lá, os alunos não conseguem iniciar.</div>
+
+    <div class="pane" id="p-dash">
+      <div class="cards" id="cards"></div>
+      <h2 class="sec">Últimas tentativas</h2>
+      <div class="tbl-wrap"><table class="tbl" id="t-last"></table></div>
+    </div>
+
+    <div class="pane hidden" id="p-att">
+      <div class="filters">
+        <input id="f-q" placeholder="Buscar por nome">
+        <select id="f-st">
+          <option value="">Todos os status</option>
+          <option value="aprovado">Aprovado</option>
+          <option value="reprovado">Reprovado</option>
+          <option value="anulada_cola">Anulado por cola</option>
+          <option value="tempo_esgotado">Tempo esgotado</option>
+          <option value="em_andamento">Em andamento</option>
+        </select>
+        <label>De <input type="date" id="f-de"></label>
+        <label>Até <input type="date" id="f-ate"></label>
+        <select id="f-ord">
+          <option value="recentes">Mais recentes</option>
+          <option value="maior">Maior nota</option>
+          <option value="menor">Menor nota</option>
+          <option value="nome">Nome A–Z</option>
+        </select>
+      </div>
+      <div class="tbl-wrap"><table class="tbl click" id="t-att"></table></div>
+    </div>
+
+    <div class="pane hidden" id="p-stats"><p class="hint">Só as provas concluídas (finalizadas ou com tempo esgotado). As anuladas não entram.</p><div id="stats"></div></div>
+
+    <div class="pane hidden" id="p-qs">
+      <button class="btn btn-teal" id="q-add">+ Adicionar pergunta</button>
+      <div id="qs"></div>
+    </div>
+
+    <div class="pane hidden" id="p-acc">
+      <div class="card" style="max-width:460px">
+        <h2 class="sec" style="margin-top:0">Alterar senha</h2>
+        <div class="field"><label for="pw-cur">Senha atual</label><input type="password" id="pw-cur" autocomplete="current-password"></div>
+        <div class="field" style="margin-top:10px"><label for="pw-new">Nova senha</label><input type="password" id="pw-new" autocomplete="new-password"><div class="hint">Mínimo de 6 caracteres.</div></div>
+        <div class="field" style="margin-top:10px"><label for="pw-rep">Repetir a nova senha</label><input type="password" id="pw-rep" autocomplete="new-password"></div>
+        <div id="pw-msg" class="err hidden"></div>
+        <button class="btn btn-yellow" id="pw-btn" style="margin-top:14px">Salvar nova senha</button>
+      </div>
+      <button class="btn btn-ghost" id="a-logout" style="margin-top:16px">Sair do painel</button>
+    </div>
+  </main>
+</section>
+
+<!-- Detalhe do aluno -->
+<div class="modal hidden" id="m-detail" role="dialog" aria-modal="true">
+  <div class="modal-box wide">
+    <div id="d-body"></div>
+    <div class="modal-actions">
+      <button class="btn btn-teal" id="d-pdf">PDF individual</button>
+      <button class="btn btn-ghost" id="d-close">Fechar</button>
+    </div>
+  </div>
+</div>
+<!-- Confirmação (reiniciar) -->
+<div class="modal hidden" id="m-confirm" role="dialog" aria-modal="true">
+  <div class="modal-box" style="border-top-color:var(--red)">
+    <h2>Reiniciar avaliação?</h2>
+    <p id="c-text"></p>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" id="c-no">Cancelar</button>
+      <button class="btn btn-red" id="c-yes">Apagar tudo</button>
+    </div>
+  </div>
+</div>
+<div class="toast hidden" id="toast"></div>
+<script src="../assets/vendor/jspdf.umd.min.js"></script>
+<script src="../assets/vendor/jspdf.plugin.autotable.min.js"></script>
+<script src="../assets/api.js?v=1"></script>
+<script src="../assets/admin.js?v=1"></script>
+</body>
+</html>

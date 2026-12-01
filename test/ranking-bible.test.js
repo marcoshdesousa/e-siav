@@ -218,7 +218,8 @@ test('plano do clube: 30 dias ao começar; vencido, o portal continua e o desbra
   const pay = (await aguias.post('/club/plano/assinar', { plan: 'mensal' })).body;
   assert.equal(pay.amount_cents, 1585);
   assert.equal((await admin.post(`/admin/pagamentos/${pay.id}/confirmar`)).status, 200);
-  assert.equal((await aguias.get('/club/plano')).body.status.state, free ? 'gratis' : 'ok');
+  // Pago: em dia (em janeiro e dezembro também, já que os dias pagos ficam para frente).
+  assert.equal((await aguias.get('/club/plano')).body.status.state, 'ok');
 });
 
 test('ranking por lugar: o clube reinicia e pausa o dele; o distrito não muda', async () => {
