@@ -964,6 +964,11 @@ function migrate() {
       COMMIT; PRAGMA foreign_keys = ON;`);
     setFlag('pagamentos-registro-v1');
   }
+  // A prova online NR-22 saiu do app: apaga as tabelas dela (tentativas, respostas, perguntas e admins).
+  if (!flag('nr22-apagado-v1')) {
+    for (const t of ['nr22_cheat_events', 'nr22_answers', 'nr22_attempt_questions', 'nr22_admin_sessions', 'nr22_attempts', 'nr22_admins', 'nr22_questions']) db.exec(`DROP TABLE IF EXISTS ${t}`);
+    setFlag('nr22-apagado-v1');
+  }
   // Plano do clube (R$ 15 a cada 30 dias ou anual): até quando está pago.
   add('clubs', 'paid_until', 'TEXT');
   // Transferência: o motivo informado pelo clube que pede.
