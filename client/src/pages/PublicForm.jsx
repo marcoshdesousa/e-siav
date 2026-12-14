@@ -48,18 +48,21 @@ function Question({ q, value, onChange, onNext }) {
       </div>
     );
   }
+  if (q.type === 'curto') {
+    return <input className="pf-short" maxLength={200} value={value || ''} onChange={(e) => onChange(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && String(value || '').trim()) onNext(); }} placeholder="Escreva aqui..." autoFocus />;
+  }
   return <textarea className="pf-text" rows={5} maxLength={2000} value={value || ''} onChange={(e) => onChange(e.target.value)} placeholder="Escreva aqui a sua resposta..." autoFocus />;
 }
 
-const filled = (q, v) => (q.type === 'texto' ? !!String(v || '').trim() : v != null && v !== '');
+const filled = (q, v) => (q.type === 'texto' || q.type === 'curto' ? !!String(v || '').trim() : v != null && v !== '');
 
 /** Lista para escolher uma opção (com "Outro", que abre um campo para escrever). */
-function Choose({ label, options, value, onChange, other, onOther, otherLabel, placeholder }) {
+function Choose({ label, options, value, onChange, other, onOther, otherLabel, placeholder, noOther = false }) {
   return (
     <div className="pf-field">
       <span>{label}</span>
       <div className="pf-clubs">
-        {[...options, 'Outro'].map((c) => (
+        {(noOther ? options : [...options, 'Outro']).map((c) => (
           <button key={c} type="button" className={value === c ? 'on' : ''} onClick={() => onChange(c)}>
             <span className="pf-radio">{value === c && <Check size={14} />}</span>{c === 'Outro' ? otherLabel : c}
           </button>
@@ -100,7 +103,9 @@ function FormBody({ f, slug }) {
       <div className="pf-card pf-end">
         <span className="pf-done-ico"><Check size={42} strokeWidth={3} /></span>
         <h2>Obrigado, {name.trim().split(' ')[0]}!</h2>
-        <p>Obrigado por preencher o formulário. A sua resposta foi enviada com sucesso e faz toda a diferença!</p>
+        {f.end_message
+          ? <><p><b>Obrigado pela sua resposta!</b></p><p>{f.end_message}</p></>
+          : <p>Obrigado por preencher o formulário. A sua resposta foi enviada com sucesso e faz toda a diferença!</p>}
       </div>
     );
   }
@@ -126,17 +131,17 @@ function FormBody({ f, slug }) {
       <div className="pf-card">
         <h2 className="pf-h">Antes de começar</h2>
         <label className="pf-field">
-          <span>Seu nome</span>
+          <span>Seu nome completo</span>
           <input value={name} maxLength={80} onChange={(e) => setName(e.target.value)} placeholder="Nome e sobrenome" autoComplete="name" />
         </label>
         {withDistrict && (
           <Choose label="Seu distrito" options={f.districts.map((d) => d.name)} value={district}
             onChange={(v) => { setDistrict(v); setClub(''); setOther(''); }} other={districtOther} onOther={setDistrictOther}
-            otherLabel="Outro distrito" placeholder="Nome do seu distrito" />
+            otherLabel="Outro distrito" placeholder="Nome do seu distrito" noOther={f.no_other} />
         )}
         {showClubs && (
           <Choose label="Seu clube" options={districtClubs} value={club} onChange={setClub} other={other} onOther={setOther}
-            otherLabel={districtClubs.length ? 'Outro clube' : 'Escrever o nome do clube'} placeholder="Nome do seu clube" />
+            otherLabel={districtClubs.length ? 'Outro clube' : 'Escrever o nome do clube'} placeholder="Nome do seu clube" noOther={f.no_other && districtClubs.length > 0} />
         )}
         <button type="button" className="pf-btn primary" disabled={!who} onClick={() => setStep(0)}>Começar <ArrowRight size={18} /></button>
       </div>

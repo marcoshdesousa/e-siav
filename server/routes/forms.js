@@ -48,7 +48,9 @@ for (const [t, col, def] of [['forms', 'version', 'INTEGER NOT NULL DEFAULT 1'],
   // O que a pessoa informa antes de começar: só o nome, nome e clube, ou nome, distrito e clube.
   ['forms', 'ask', "TEXT NOT NULL DEFAULT 'clube'"], ['form_responses', 'district', 'TEXT'],
   // Distritos escritos por quem criou, cada um com os seus clubes: [{ name, clubs: [...] }].
-  ['forms', 'districts', "TEXT NOT NULL DEFAULT '[]'"]]) {
+  ['forms', 'districts', "TEXT NOT NULL DEFAULT '[]'"],
+  // Mensagem no fim (vazia: a padrão) e se esconde a opção "Outro clube/distrito".
+  ['forms', 'end_message', 'TEXT'], ['forms', 'no_other', 'INTEGER NOT NULL DEFAULT 0']]) {
   if (!all(`PRAGMA table_info(${t})`).some((c) => c.name === col)) run(`ALTER TABLE ${t} ADD COLUMN ${col} ${def}`);
 }
 
@@ -77,7 +79,7 @@ function ensureVersions() {
 }
 
 /** Tipos de pergunta: estrelas (1 a 5), sim ou não, texto e escolha (uma das opções). */
-const TYPES = ['estrelas', 'simnao', 'texto', 'escolha'];
+const TYPES = ['estrelas', 'simnao', 'texto', 'curto', 'escolha'];
 
 // O primeiro formulário (pedido do dono do app): avaliação do Distrito Palmares 2026.
 const CLUBS_PALMARES = ['Clube Titânio', 'Clube Alfa', 'Clube Querubins', 'Clube Astro de Luz', 'Clube Estrela Guia', 'Clube Samuel Snow'];
@@ -95,6 +97,24 @@ if (!get(`SELECT 1 FROM app_flags WHERE key = 'formulario-avaliacao-2026'`)) {
       { type: 'texto', q: 'O que você deseja para o Distrito Palmares?' },
     ]));
   run(`INSERT OR IGNORE INTO app_flags (key) VALUES ('formulario-avaliacao-2026')`);
+}
+// Palpite do nome do Distripori (pedido do dono do app): só os clubes do Distrito Palmares, sem "Outro".
+// Quem acertar ganha a inscrição; a equipe distrital fala com a pessoa pelo WhatsApp ou Instagram.
+if (!get(`SELECT 1 FROM app_flags WHERE key = 'formulario-distripori'`)) {
+  if (!get(`SELECT 1 FROM forms WHERE slug = 'palpite-distripori'`)) {
+    run('INSERT INTO forms (slug, title, description, clubs, questions, ask, end_message, no_other) VALUES (?, ?, ?, ?, ?, ?, ?, 1)',
+      'palpite-distripori', 'Palpite do Distripori',
+      'Qual vai ser o nome do acampamento Distripori? Dê o seu palpite: quem acertar ganha a inscrição de graça!',
+      JSON.stringify(['Clube Estrela Guia', 'Clube Titânio', 'Clube Samuel Snow', 'Clube Querubins', 'Clube Astro de Luz', 'Clube Alfa']),
+      JSON.stringify([
+        { id: 'unidade', type: 'curto', q: 'Qual é o nome da sua unidade?' },
+        { id: 'contato', type: 'curto', q: 'Seu WhatsApp (com DDD) ou @ do Instagram, para falarmos com você se acertar' },
+        { id: 'palpite', type: 'curto', q: 'Qual é o seu palpite para o nome do Distripori?' },
+      ]),
+      'clube',
+      'O seu palpite vai ser analisado. Caso você ganhe, a nossa equipe distrital entrará em contato com você pelo WhatsApp ou pelo Instagram.');
+  }
+  run(`INSERT OR IGNORE INTO app_flags (key) VALUES ('formulario-distripori')`);
 }
 ensureVersions();
 
@@ -126,7 +146,7 @@ r.get('/public/formularios/:slug', (req, res) => {
   if (!f) fail(404, 'Formulário não encontrado');
   const fixed = fixedClub(f);
   res.json({
-    slug: f.slug, title: f.title, description: f.description, ask: fixed ? 'nome' : f.ask, clubs: f.ask === 'clube' ? f.clubs : [],
+    slug: f.slug, title: f.title, description: f.description, end_message: f.end_message || null, no_other: !!f.no_other, ask: fixed ? 'nome' : f.ask, clubs: f.ask === 'clube' ? f.clubs : [],
     districts: f.ask.startsWith('distrito') && !fixed ? districtsOf(f) : [], club_fixed: fixed, questions: f.questions, version: f.version, active: f.active,
   });
 });
@@ -165,6 +185,13 @@ r.post('/public/formularios/:slug', (req, res) => {
     club = typed(req.body.club, req.body.club_other);
     if (club.length < 2) fail(400, 'Escolha o seu clube');
   }
+  // Sem a opção "Outro": só vale o que está na lista.
+  if (f.no_other && !fixed) {
+    const ds = f.ask.startsWith('distrito') ? districtsOf(f) : [];
+    if (district != null && !ds.some((d) => d.name === district)) fail(400, 'Escolha o seu distrito na lista');
+    const list = f.ask === 'clube' ? f.clubs : f.ask === 'distrito' ? (ds.find((d) => d.name === district)?.clubs || []) : null;
+    if (list && !list.includes(club)) fail(400, 'Escolha o seu clube na lista');
+  }
   const sent = Array.isArray(req.body.answers) ? req.body.answers : [];
   // Vale a versão que a pessoa abriu (se o formulário foi editado no meio, a resposta continua valendo).
   const v = get('SELECT version, questions FROM form_versions WHERE form_id = ? AND version = ?', f.id, int(req.body.version) || f.version)
@@ -185,7 +212,9 @@ r.post('/public/formularios/:slug', (req, res) => {
       if (!q.options?.includes(a)) fail(400, `Responda a pergunta ${i + 1}`);
       return a;
     }
-    const t = String(a || '').trim().slice(0, 2000);
+    const raw = String(a || '').trim();
+    // Resposta curta: uma linha só (até 200 letras); texto livre: até 2000.
+    const t = q.type === 'curto' ? raw.replace(/\s+/g, ' ').slice(0, 200) : raw.slice(0, 2000);
     if (!t) fail(400, `Responda a pergunta ${i + 1}`);
     return t;
   });
@@ -216,6 +245,8 @@ function cleanForm(body) {
   if (!questions.length) fail(400, 'Coloque pelo menos uma pergunta');
   if (questions.some((q) => q.type === 'escolha' && q.options.length < 2)) fail(400, 'Pergunta de escolha precisa de pelo menos 2 opções');
   const ask = ASKS.includes(body.ask) ? body.ask : 'clube';
+  const endMessage = String(body.end_message || '').trim().slice(0, 400) || null;
+  const noOther = body.no_other ? 1 : 0;
   const districts = (Array.isArray(body.districts) ? body.districts : []).map((d) => ({
     name: String(d?.name || '').trim().slice(0, 60),
     clubs: ask === 'distrito' ? (Array.isArray(d?.clubs) ? d.clubs : []).map((c) => String(c).trim().slice(0, 60)).filter(Boolean).slice(0, 60) : [],
@@ -224,7 +255,7 @@ function cleanForm(body) {
   if (ask.startsWith('distrito') && !districts.length) fail(400, 'Coloque pelo menos um distrito');
   const empty = ask === 'distrito' && districts.find((d) => !d.clubs.length);
   if (empty) fail(400, `Coloque pelo menos um clube no ${empty.name}`);
-  return { title, description: String(body.description || '').trim().slice(0, 400), clubs: ask === 'clube' ? clubs : [], districts: ask.startsWith('distrito') ? districts : [], questions, ask };
+  return { title, description: String(body.description || '').trim().slice(0, 400), clubs: ask === 'clube' ? clubs : [], districts: ask.startsWith('distrito') ? districts : [], questions, ask, end_message: endMessage, no_other: noOther };
 }
 
 // Sugestão: os distritos do app com os clubes (para não precisar escrever tudo).
@@ -234,8 +265,8 @@ r.post(P(), ...manager, (req, res) => {
   const f = cleanForm({ ...req.body, owner_club: req.owner[0] === 'club' });
   let slug = slugify(req.body.slug || f.title);
   for (let i = 2; get('SELECT 1 FROM forms WHERE slug = ?', slug); i++) slug = `${slugify(req.body.slug || f.title).slice(0, 36)}-${i}`;
-  const id = Number(run('INSERT INTO forms (slug, title, description, clubs, districts, questions, ask, owner_type, owner_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
-    slug, f.title, f.description, JSON.stringify(f.clubs), JSON.stringify(f.districts), JSON.stringify(f.questions), f.ask, ...req.owner).lastInsertRowid);
+  const id = Number(run('INSERT INTO forms (slug, title, description, clubs, districts, questions, ask, end_message, no_other, owner_type, owner_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+    slug, f.title, f.description, JSON.stringify(f.clubs), JSON.stringify(f.districts), JSON.stringify(f.questions), f.ask, f.end_message, f.no_other, ...req.owner).lastInsertRowid);
   run('INSERT INTO form_versions (form_id, version, questions) VALUES (?, 1, ?)', id, JSON.stringify(f.questions));
   res.json(parse(get('SELECT * FROM forms WHERE id = ?', id)));
 });
@@ -260,8 +291,8 @@ r.put(P('/:id/editar'), ...manager, (req, res) => {
     version++;
     run('INSERT INTO form_versions (form_id, version, questions) VALUES (?, ?, ?)', cur.id, version, JSON.stringify(f.questions));
   }
-  run('UPDATE forms SET title = ?, description = ?, clubs = ?, districts = ?, questions = ?, ask = ?, version = ? WHERE id = ?',
-    f.title, f.description, JSON.stringify(f.clubs), JSON.stringify(f.districts), JSON.stringify(f.questions), f.ask, version, cur.id);
+  run('UPDATE forms SET title = ?, description = ?, clubs = ?, districts = ?, questions = ?, ask = ?, end_message = ?, no_other = ?, version = ? WHERE id = ?',
+    f.title, f.description, JSON.stringify(f.clubs), JSON.stringify(f.districts), JSON.stringify(f.questions), f.ask, f.end_message, f.no_other, version, cur.id);
   res.json(parse(get('SELECT * FROM forms WHERE id = ?', cur.id)));
 });
 

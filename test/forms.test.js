@@ -128,3 +128,22 @@ test('antes de começar: só o nome, nome e clube, nome e distrito, ou distrito 
   // Sugestão: os distritos do app.
   assert.ok((await call('GET', '/admin/formularios-distritos', null, admin)).body.length);
 });
+
+test('palpite do Distripori: só os clubes do Palmares, resposta curta e mensagem própria no fim', async () => {
+  const f = (await call('GET', '/public/formularios/palpite-distripori')).body;
+  assert.equal(f.ask, 'clube');
+  assert.equal(f.no_other, true);
+  assert.deepEqual(f.clubs, ['Clube Estrela Guia', 'Clube Titânio', 'Clube Samuel Snow', 'Clube Querubins', 'Clube Astro de Luz', 'Clube Alfa']);
+  assert.deepEqual(f.questions.map((q) => q.type), ['curto', 'curto', 'curto']);
+  assert.match(f.end_message, /equipe distrital/);
+  const ok = { name: 'Marcos Henrique', club: 'Clube Alfa', answers: ['Águias', '(81) 99999-0000', 'Acampamento   da Fé'], version: f.version };
+  assert.equal((await call('POST', '/public/formularios/palpite-distripori', { ...ok, club: 'Outro', club_other: 'Clube X' })).status, 400, 'sem Outro');
+  assert.equal((await call('POST', '/public/formularios/palpite-distripori', { ...ok, answers: ['Águias', '', 'X'] })).status, 400, 'precisa do contato');
+  assert.equal((await call('POST', '/public/formularios/palpite-distripori', ok)).status, 200);
+  const login = await fetch(BASE + '/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mode: 'membros', username: 'admin', password: 'admin123' }) });
+  const cookie = login.headers.get('set-cookie').split(';')[0];
+  const list = (await call('GET', '/admin/formularios', null, cookie)).body;
+  const pal = list.find((x) => x.slug === 'palpite-distripori');
+  const res = (await call('GET', `/admin/formularios/${pal.id}/respostas`, null, cookie)).body.responses;
+  assert.deepEqual([res[0].name, res[0].club, res[0].answers[2]], ['Marcos Henrique', 'Clube Alfa', 'Acampamento da Fé']);
+});

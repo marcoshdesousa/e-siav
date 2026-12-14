@@ -8,7 +8,7 @@ import { Button, Card, Confirm, Empty, Field, Loading, Modal, PageHeader, Sectio
 import '../forms.css';
 
 const linkOf = (slug) => `${location.origin}/formulario/${slug}`;
-const TYPE_NAME = { estrelas: '1 a 5 estrelas', simnao: 'Sim ou não', texto: 'Texto livre', escolha: 'Escolher uma opção' };
+const TYPE_NAME = { estrelas: '1 a 5 estrelas', simnao: 'Sim ou não', curto: 'Resposta curta', texto: 'Texto livre', escolha: 'Escolher uma opção' };
 
 function copy(text) {
   navigator.clipboard?.writeText(text).then(() => notify('Link copiado!'), () => notify('Não deu para copiar', 'error'));
@@ -23,6 +23,8 @@ function FormEditor({ form, onClose, onDone, prefix, club }) {
   const [description, setDescription] = useState(form?.description || '');
   // O que a pessoa informa antes de começar.
   const [ask, setAsk] = useState(form?.ask || (club ? 'nome' : 'clube'));
+  const [endMessage, setEndMessage] = useState(form?.end_message || '');
+  const [noOther, setNoOther] = useState(!!form?.no_other);
   const [clubs, setClubs] = useState((form?.clubs || (club ? [] : ['Clube Titânio', 'Clube Alfa', 'Clube Querubins', 'Clube Astro de Luz', 'Clube Estrela Guia', 'Clube Samuel Snow'])).join('\n'));
   // Distritos (cada um com os seus clubes, um por linha).
   const [districts, setDistricts] = useState(() => (form?.districts?.length ? form.districts : [{ name: '', clubs: [] }]).map((d) => ({ name: d.name, clubsText: (d.clubs || []).join('\n') })));
@@ -36,7 +38,7 @@ function FormEditor({ form, onClose, onDone, prefix, club }) {
   const setQ = (i, patch) => setQs((l) => l.map((q, k) => (k === i ? { ...q, ...patch } : q)));
   const move = (i, d) => setQs((l) => { const c = [...l]; const j = i + d; if (j < 0 || j >= c.length) return l; [c[i], c[j]] = [c[j], c[i]]; return c; });
   const body = () => ({
-    title, description, ask, clubs: ask === 'clube' ? clubs.split('\n') : [],
+    title, description, ask, end_message: endMessage, no_other: noOther, clubs: ask === 'clube' ? clubs.split('\n') : [],
     districts: ask.startsWith('distrito') ? districts.map((d) => ({ name: d.name, clubs: d.clubsText.split('\n') })) : [],
     questions: qs.map(({ optionsText, ...q }) => ({ ...q, options: q.type === 'escolha' ? String(optionsText || '').split('\n') : undefined })),
   });
@@ -81,6 +83,12 @@ function FormEditor({ form, onClose, onDone, prefix, club }) {
           <small className="muted">As opções “Outro distrito”{ask === 'distrito' ? ' e “Outro clube”' : ''} aparecem sozinhas.</small>
         </div>
       )}
+      {ask !== 'nome' && (
+        <label className="check-row" style={{ marginBottom: '.8rem' }}>
+          <input type="checkbox" checked={!noOther} onChange={(e) => setNoOther(!e.target.checked)} />
+          <span>Mostrar a opção <b>“Outro{ask === 'clube' ? ' clube' : ''}”</b> para quem não está na lista</span>
+        </label>
+      )}
       <span className="field-label">Perguntas</span>
       {qs.map((q, i) => (
         <div key={q.id || `n${i}`} className="fa-q">
@@ -99,6 +107,9 @@ function FormEditor({ form, onClose, onDone, prefix, club }) {
         </div>
       ))}
       <Button small variant="secondary" onClick={() => setQs((l) => [...l, { type: 'texto', q: '' }])}><Plus size={14} /> Pergunta</Button>
+      <Field label="Mensagem no final" hint="Opcional. Aparece depois do “Obrigado, Nome!”. Vazia: a mensagem padrão.">
+        <textarea rows={3} maxLength={400} value={endMessage} onChange={(e) => setEndMessage(e.target.value)} placeholder="Ex.: O seu palpite vai ser analisado e, se você ganhar, entraremos em contato." />
+      </Field>
     </Modal>
   );
 }

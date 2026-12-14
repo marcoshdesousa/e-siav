@@ -103,3 +103,5 @@
 .fa-district { display: grid; gap: .4rem; padding: .7rem; border-radius: 14px; background: var(--surface-3); }
 .fa-district textarea, .fa-district input { box-sizing: border-box; width: 100%; }
 .fa-district textarea { resize: vertical; }
+.pf-short { width: 100%; box-sizing: border-box; border: 2px solid #e2e8f0; border-radius: 14px; padding: .9rem 1rem; font: 600 1.05rem var(--font); color: #0f172a; background: #f8fafc; outline: none; }
+.pf-short:focus { border-color: #2563eb; background: #fff; }
