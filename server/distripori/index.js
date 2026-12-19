@@ -1,4 +1,4 @@
-// Requisitos – I Distripori Palmares: as unidades (até 16) se cadastram, entram e enviam os
+// Requisitos – I Distripori Palmares: as unidades se cadastram (sem limite), entram e enviam os
 // requisitos de pontuação; a organização avalia, vê o ranking e edita requisitos, prazos e clubes.
 // Site próprio em /distripori (unidades) e /distripori/admin (organização); API em /api/distripori.
 // Senha da organização: DISTRIPORI_SENHA no Render ou, sem ela, a mesma do administrador do App do
@@ -12,7 +12,6 @@ import multer from 'multer';
 import bcrypt from 'bcryptjs';
 import { all, get, run, tx, PRIVATE_DIR } from '../db.js';
 
-const MAX_UNITS = 16;
 const FILES = path.join(PRIVATE_DIR, 'distripori');
 fs.mkdirSync(FILES, { recursive: true });
 
@@ -143,7 +142,7 @@ const wrap = (fn) => (req, res, next) => { try { const out = fn(req, res); if (o
 
 router.get('/distripori/info', wrap(() => {
   const total = get('SELECT COUNT(*) n FROM dp_units').n;
-  return { clubes: all('SELECT id, nome FROM dp_clubs WHERE ativo = 1 ORDER BY ordem, nome'), unidades: total, max: MAX_UNITS, vagas: Math.max(0, MAX_UNITS - total), logo: logoUrl() };
+  return { clubes: all('SELECT id, nome FROM dp_clubs WHERE ativo = 1 ORDER BY ordem, nome'), unidades: total, logo: logoUrl() };
 }));
 router.get('/distripori/logo', (req, res) => {
   const f = setting('logo');
@@ -160,7 +159,6 @@ router.post('/distripori/cadastro', wrap((req) => {
   const token = newToken();
   let senha;
   tx(() => {
-    if (get('SELECT COUNT(*) n FROM dp_units').n >= MAX_UNITS) fail('Vagas esgotadas: as 16 unidades já foram cadastradas.', 409);
     if (get('SELECT 1 FROM dp_units WHERE club_id = ? AND nome_norm = ?', club.id, norm(nome))) fail('Esta unidade já está cadastrada neste clube. Use "Entrar".', 409);
     senha = newPin();
     const id = Number(run('INSERT INTO dp_units (club_id, nome, nome_norm, senha_hash, senha) VALUES (?, ?, ?, ?, ?)', club.id, nome, norm(nome), '-', senha).lastInsertRowid);
@@ -291,7 +289,7 @@ router.get('/distripori/admin/painel', adminAuth, wrap(() => {
   const subs = all(`SELECT s.*, u.nome AS unidade, c.nome AS clube, r.titulo AS requisito FROM dp_subs s
     JOIN dp_units u ON u.id = s.unit_id JOIN dp_clubs c ON c.id = u.club_id JOIN dp_reqs r ON r.id = s.req_id ORDER BY s.enviado_em DESC`).map(subOut);
   return {
-    unidades: ranking(), requisitos: reqs, envios: subs, max: MAX_UNITS,
+    unidades: ranking(), requisitos: reqs, envios: subs,
     clubes: all('SELECT * FROM dp_clubs ORDER BY ordem, nome').map((c) => ({ ...c, ativo: !!c.ativo, unidades: get('SELECT COUNT(*) n FROM dp_units WHERE club_id = ?', c.id).n })),
     logo: logoUrl(),
   };

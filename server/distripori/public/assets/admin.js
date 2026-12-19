@@ -124,7 +124,7 @@
 
   // ---------- Unidades ----------
   function renderUnits() {
-    $('u-count').textContent = `${D.unidades.length} de ${D.max} unidades cadastradas.`;
+    $('u-count').textContent = `${D.unidades.length} ${D.unidades.length === 1 ? 'unidade cadastrada' : 'unidades cadastradas'}.`;
     $('unidades').innerHTML = D.unidades.map((u) => `<div class="unit" data-id="${u.id}">
       <div><b>${esc(u.nome)}</b> · ${esc(u.clube)}<small>Senha: <b style="font:inherit;color:var(--rust);letter-spacing:.1em">${esc(u.senha || '—')}</b> · ${fmtPts(u.pontos)} pts</small></div>
       <div class="row-btns" style="margin:0"><button class="btn btn-soft btn-sm" data-u="senha">Nova senha</button><button class="btn btn-red btn-sm" data-u="apagar">Apagar</button></div></div>`).join('')

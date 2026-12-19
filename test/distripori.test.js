@@ -1,4 +1,4 @@
-// Requisitos do I Distripori Palmares: cadastro (até 16), login, envios, prazos, avaliação e ranking.
+// Requisitos do I Distripori Palmares: cadastro, login, envios, prazos, avaliação e ranking.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
@@ -48,7 +48,6 @@ let pin;
 test('cadastro: clubes, senha de 4 números sorteada, sem repetir clube + unidade, e login', async () => {
   info = (await call('/info')).body;
   assert.deepEqual(info.clubes.map((c) => c.nome), ['Estrela Guia', 'Alfa', 'Titânio', 'Querubins', 'Astros de Luz', 'Samuel Snow']);
-  assert.equal(info.vagas, 16);
   const club = info.clubes[1].id;
   const r = (await call('/cadastro', { method: 'POST', body: { club_id: club, unidade: 'Águias' } })).body;
   tok = r.token; pin = r.senha;
@@ -108,7 +107,7 @@ test('organização: senha, aprovar soma pontos, recusar com motivo e a unidade 
   assert.equal((await fetch(`${BASE}/arquivo/${foto}?t=${outra}`)).status, 403);
 });
 
-test('prazo encerrado trava; organização edita requisito, redefine senha e o limite de 16', async () => {
+test('prazo encerrado trava; organização edita requisito, redefine senha; unidades sem limite', async () => {
   const r = reqs[4];
   await call('/admin/requisito', { method: 'POST', token: admin, body: { ...r, prazo: '2020-01-01' } });
   const me = (await call('/eu', { token: tok })).body;
@@ -121,11 +120,10 @@ test('prazo encerrado trava; organização edita requisito, redefine senha e o l
   assert.match(nova, /^\d{4}$/);
   assert.equal((await call('/eu', { token: tok })).status, 401, 'sai dos aparelhos');
   assert.ok((await call('/login', { method: 'POST', body: { club_id: info.clubes[1].id, unidade: 'Águias', senha: nova } })).body.token);
-  for (let i = 0; i < 14; i++) assert.equal((await call('/cadastro', { method: 'POST', body: { club_id: info.clubes[i % 6].id, unidade: `Unidade ${i + 10}` } })).status, 200);
+  // Sem limite de unidades: 20 cadastram e nenhuma senha se repete.
+  for (let i = 0; i < 19; i++) assert.equal((await call('/cadastro', { method: 'POST', body: { club_id: info.clubes[i % 6].id, unidade: `Unidade ${i + 10}` } })).status, 200);
   const senhas = (await call('/admin/painel', { token: admin })).body.unidades.map((x) => x.senha);
-  assert.equal(new Set(senhas).size, 16, 'nenhuma senha repetida');
-  assert.equal((await call('/info')).body.vagas, 0);
-  const full = await call('/cadastro', { method: 'POST', body: { club_id: info.clubes[0].id, unidade: 'Sobrando' } });
-  assert.equal(full.status, 409);
-  assert.match(full.body.error, /Vagas esgotadas/);
+  assert.equal(senhas.length, 21);
+  assert.equal(new Set(senhas).size, 21, 'nenhuma senha repetida');
+  assert.equal((await call('/info')).body.vagas, undefined, 'não mostra vagas');
 });

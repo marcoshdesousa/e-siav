@@ -35,7 +35,7 @@
       await enter(r.token);
       $('pin').textContent = r.senha;
       $('m-pin').classList.remove('hidden');
-    } catch (e) { err('s-err', e.message); if (e.status === 409 && /Vagas/.test(e.message)) loadInfo(); }
+    } catch (e) { err('s-err', e.message); }
   });
 
   $('pin-ok').addEventListener('click', () => $('m-pin').classList.add('hidden'));
@@ -200,8 +200,6 @@
     info = await api('/info');
     if (info.logo && !info.logo.endsWith('assets/logo.webp')) $('logo-box').innerHTML = `<img class="logo" src="${info.logo}" alt="I Distripori Palmares">`;
     fillClubs($('l-club')); fillClubs($('s-club'));
-    $('s-vagas').textContent = info.vagas;
-    $('s-full').classList.toggle('hidden', info.vagas > 0); $('s-form').classList.toggle('hidden', info.vagas <= 0);
     if (!token && info.unidades === 0) tab(true);
   }
   (async function boot() {
