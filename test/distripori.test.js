@@ -69,11 +69,11 @@ test('envios: arquivos exigidos, inscrições somando, @ do perfil, datas e só 
   assert.equal((await call(`/envio/${capitaes.id}`, { method: 'POST', token: tok, body: envio() })).status, 400, 'falta o nome do membro');
   assert.equal((await call(`/envio/${capitaes.id}`, { method: 'POST', token: tok, body: envio({ membro: 'Ana Souza' }) })).status, 200);
   assert.equal((await call(`/envio/${capitaes.id}`, { method: 'POST', token: tok, body: envio({ membro: 'Pedro Lima' }) })).status, 409, '1 capitão por unidade');
-  assert.equal((await call('/eu', { token: tok })).body.pontos, 1000, 'inscreveu, já pontua');
+  assert.equal((await call('/eu', { token: tok })).body.pontos, 0, 'pontos só depois de aprovar');
   const cons = reqs[2];
   for (const n of ['Carla Dias', 'João Reis', 'Rita Melo']) assert.equal((await call(`/envio/${cons.id}`, { method: 'POST', token: tok, body: envio({ membro: n }) })).status, 200);
   assert.equal((await call(`/envio/${cons.id}`, { method: 'POST', token: tok, body: envio({ membro: 'Quarto Nome' }) })).status, 409, 'conselheiros: até 3');
-  assert.equal((await call('/eu', { token: tok })).body.pontos, 4000);
+
   assert.equal((await call(`/envio/${doisVideos.id}`, { method: 'POST', token: tok, body: envio({ files: 0, links: ['https://instagram.com/p/1'] }) })).status, 400, '1 de 2 não envia');
   assert.equal((await call(`/envio/${doisVideos.id}`, { method: 'POST', token: tok, body: envio({ files: 0, links: ['https://instagram.com/p/1', 'https://instagram.com/p/2'] }) })).status, 200);
   assert.equal((await call(`/envio/${doisVideos.id}`, { method: 'POST', token: tok, body: envio({ files: 1 }) })).status, 400, 'vídeo não aceita foto');
@@ -100,19 +100,18 @@ test('organização: senha, aprovar soma pontos, recusar com motivo e a unidade 
   assert.equal((await call(`/admin/envio/${enc.id}`, { method: 'POST', token: admin, body: { acao: 'recusar' } })).status, 400, 'motivo obrigatório');
   await call(`/admin/envio/${enc.id}`, { method: 'POST', token: admin, body: { acao: 'recusar', motivo: 'A foto não mostra o conselheiro' } });
   let me = (await call('/eu', { token: tok })).body;
-  // Capitão aprovado (1.000) + 3 conselheiros que já contam (3.000); os outros esperam a aprovação.
-  assert.equal(me.pontos, 4000);
-  // Recusar uma inscrição que já contava tira os pontos dela.
+  // Só o capitão foi aprovado: 1.000 (os outros esperam a aprovação).
+  assert.equal(me.pontos, 1000);
   const cons1 = p.envios.find((s) => s.req_id === reqs[2].id);
-  await call(`/admin/envio/${cons1.id}`, { method: 'POST', token: admin, body: { acao: 'recusar', motivo: 'Comprovante ilegível' } });
+  await call(`/admin/envio/${cons1.id}`, { method: 'POST', token: admin, body: { acao: 'aprovar' } });
   me = (await call('/eu', { token: tok })).body;
-  assert.equal(me.pontos, 3000, 'recusada sai dos pontos');
+  assert.equal(me.pontos, 2000, 'aprovou, somou');
   assert.equal(me.requisitos[3].envios[0].motivo, 'A foto não mostra o conselheiro');
   assert.equal((await call(`/envio/${reqs[3].id}`, { method: 'POST', token: tok, body: envio({ substitui: enc.id }) })).status, 200, 'reenvia o recusado');
   const capAprovado = caps[0].id;
   assert.equal((await call(`/envio/${reqs[0].id}`, { method: 'POST', token: tok, body: envio({ membro: 'Ana Souza', substitui: capAprovado }) })).status, 409, 'aprovado não muda');
   p = (await call('/admin/painel', { token: admin })).body;
-  assert.equal(p.unidades[0].pontos, 3000);
+  assert.equal(p.unidades[0].pontos, 2000);
   // Arquivo: a organização vê; outra unidade não.
   const foto = p.envios.find((s) => s.itens[0]?.arquivo).itens[0].arquivo;
   assert.equal((await fetch(`${BASE}/arquivo/${foto}?t=${admin}`)).status, 200);

@@ -72,16 +72,14 @@
     const one = r.envios[0];
     const canSend = !r.encerrado && (r.modo === 'multiplo' || !one || one.status !== 'aprovado');
     const files = `${r.qtd_arquivos} ${r.qtd_arquivos === 1 ? 'arquivo' : 'arquivos'}`;
-    const ok = r.envios.filter((x) => x.status === 'aprovado').length;
     const extra = '';
     const usados = r.envios.filter((x) => x.status !== 'recusado').length;
     const cheio = r.modo === 'multiplo' && r.max_envios && usados >= r.max_envios;
     let body = `<p>${esc(r.descricao)}</p><div class="req-meta" style="margin-bottom:8px"><span class="chip">${accepts(r)}</span><span class="chip">${files}</span></div>`;
     if (r.modo === 'multiplo') {
-      const valem = r.envios.filter((x) => x.status === 'aprovado' || (r.conta_ao_enviar && x.status === 'enviado')).length;
-      body += r.envios.length ? `<div class="hint" style="margin-bottom:4px">${r.conta_ao_enviar ? `<b>${fmtPts(valem * r.pontos)} pts</b> desta inscrição` + (valem > 1 ? 's' : '') : `<b>${ok}</b> aprovada(s) = <b>${fmtPts(ok * r.pontos)} pts</b>`}</div>` + r.envios.map((x) => `
+      body += r.envios.length ? r.envios.map((x) => `
         <div class="entry"><div><b>${esc(x.membro)}</b><small>Enviado em ${brDateTime(x.enviado_em)}</small>${x.status === 'recusado' ? `<div class="motivo">Recusado: ${esc(x.motivo)}</div>` : ''}</div>
-          <div style="text-align:right"><span class="st ${x.status}">${x.status === 'enviado' && r.conta_ao_enviar ? 'Inscrito' : ST[x.status]}</span>${x.status !== 'aprovado' && !r.encerrado ? `<br><button class="btn btn-soft btn-sm" style="margin-top:6px" data-send="${r.id}" data-sub="${x.id}">${x.status === 'recusado' ? 'Reenviar' : 'Alterar'}</button>` : ''}</div></div>`).join('') : '';
+          <div style="text-align:right"><span class="st ${x.status}">${ST[x.status]}</span>${x.status !== 'aprovado' && !r.encerrado ? `<br><button class="btn btn-soft btn-sm" style="margin-top:6px" data-send="${r.id}" data-sub="${x.id}">${x.status === 'recusado' ? 'Reenviar' : 'Alterar'}</button>` : ''}</div></div>`).join('') : '';
     } else if (one) {
       if (one.status === 'enviado' && !r.encerrado) body += '<div class="hint" style="margin-bottom:4px">Aguardando a avaliação da organização. Até lá, dá para alterar o envio.</div>';
       body += `<div class="hint">Enviado em ${brDateTime(one.enviado_em)}${one.texto ? ` · ${esc(one.texto)}` : ''}</div>`;
@@ -95,7 +93,7 @@
       <button type="button" class="req-head" data-toggle="${r.id}" aria-expanded="${isOpen}">
         <span class="req-num">${n}</span>
         <span class="req-main"><b>${esc(r.titulo)}</b><small><span class="pts">${fmtPts(r.pontos)} pts${r.modo === 'multiplo' ? '/inscrição' : ''}</span> · até ${br(r.prazo).slice(0, 5)}${extra}</small></span>
-        <span class="st ${st}">${st === 'enviado' && r.conta_ao_enviar ? 'Inscrito' : ST[st]}</span>
+        <span class="st ${st}">${ST[st]}</span>
       </button>
       ${isOpen ? `<div class="req-body">${body}${btn}</div>` : ''}</div>`;
   }
@@ -131,12 +129,12 @@
     $('m-close').textContent = insc ? '←' : '×';
     $('m-close').setAttribute('aria-label', insc ? 'Voltar' : 'Fechar');
     $('m-title').textContent = insc ? 'Inscrever membro' : r.titulo;
-    $('m-desc').innerHTML = insc ? `<b style="color:var(--rust)">${esc(r.titulo)}</b> · ${fmtPts(r.pontos)} pontos por inscrição` : esc(r.descricao);
+    $('m-desc').innerHTML = insc ? `<b style="color:var(--rust)">${esc(r.titulo)}</b>` : esc(r.descricao);
     $('m-fields').innerHTML = (insc ? `<div class="step"><span>1</span><b>Pague a inscrição no Pix</b></div>${pixBox(r)}<div class="step"><span>2</span><b>Escreva o nome do participante</b></div>` : '')
       + (r.modo === 'multiplo' ? `<label class="field"${insc ? ' style="margin-top:8px"' : ''}>${insc ? '' : '<span>Nome do participante</span>'}<input id="m-member" maxlength="80" placeholder="Nome e sobrenome do participante" aria-label="Nome do participante"></label>` : '')
       + (insc ? '<div class="step"><span>3</span><b>Anexe o comprovante de pagamento</b></div>' : '')
       + (r.campo_texto ? `<label class="field"><span>${esc(r.campo_texto)}</span><input id="m-text" maxlength="120" placeholder="${/@/.test(r.campo_texto) ? '@suaunidade' : ''}"></label>` : '');
-    $('m-pts').textContent = `${fmtPts(r.pontos)} pts`;
+    $('m-pts').textContent = r.pix_chave ? '' : `${fmtPts(r.pontos)} pts`;
     ['m-bar', 'm-barlbl', 'm-err'].forEach((id) => $(id).classList.add('hidden'));
     drawSlots();
     $('m-send').classList.remove('hidden');
@@ -216,7 +214,7 @@
       const wasInsc = !!cur.r.pix_chave;
       $('m-send').classList.add('hidden');
       if (wasInsc && history.state && history.state.insc) history.back();
-      toast(wasInsc ? `Inscrição feita! +${fmtPts(cur.r.pontos)} pontos para a unidade.` : 'Requisito enviado! Agora é só aguardar a avaliação da organização.');
+      toast(wasInsc ? 'Inscrição enviada!' : 'Requisito enviado!');
       await loadMe();
     } catch (e) {
       err('m-err', e.message);

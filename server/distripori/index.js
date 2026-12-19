@@ -95,6 +95,13 @@ if (!get(`SELECT 1 FROM dp_settings WHERE key = 'cursos-pix-v3'`)) {
     'Toque em "Inscrever membro", pague R$ 20,00 no Pix, escreva o nome do participante e anexe o comprovante de pagamento. Os pontos entram na hora; a organização confere depois.');
   run(`INSERT INTO dp_settings (key, value) VALUES ('cursos-pix-v3', '1')`);
 }
+// Cursos v4 (pedido da organização): os pontos só entram quando a organização aprova.
+if (!get(`SELECT 1 FROM dp_settings WHERE key = 'cursos-pix-v4'`)) {
+  run(`UPDATE dp_reqs SET conta_ao_enviar = 0, descricao = ? WHERE pix_chave IS NOT NULL AND modo = 'multiplo'`,
+    'Toque em "Inscrever membro", pague R$ 20,00 no Pix, escreva o nome do participante e anexe o comprovante de pagamento.');
+  run(`UPDATE dp_subs SET pontos = NULL WHERE status = 'enviado'`);
+  run(`INSERT INTO dp_settings (key, value) VALUES ('cursos-pix-v4', '1')`);
+}
 
 // ---------- Ajudantes ----------
 /** 4 números que nenhuma outra unidade usa. */
