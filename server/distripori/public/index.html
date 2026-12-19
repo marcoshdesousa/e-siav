@@ -9,11 +9,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bree+Serif&family=Nunito:wght@500;700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=1">
+<link rel="stylesheet" href="assets/style.css?v=2">
 </head>
 <body>
 <header class="top">
-  <div id="logo-box"><div class="logo-ph">Logo do<br>evento</div></div>
+  <div id="logo-box"><img class="logo" src="assets/logo.webp" alt="I Distripori Palmares"></div>
   <h1>Requisitos – I Distripori Palmares</h1>
   <p>Envie os requisitos da sua unidade e some pontos</p>
   <div class="who hidden" id="who"></div>
@@ -28,7 +28,7 @@
       <div id="f-login">
         <label class="field"><span>Clube</span><select id="l-club"></select></label>
         <label class="field"><span>Nome da unidade</span><input id="l-unit" autocomplete="username" placeholder="Ex.: Águias"></label>
-        <label class="field"><span>Senha</span><input id="l-pass" type="password" autocomplete="current-password"></label>
+        <label class="field"><span>Senha (4 números)</span><input id="l-pass" type="password" inputmode="numeric" maxlength="4" autocomplete="current-password"></label>
         <div class="err hidden" id="l-err"></div>
         <button class="btn btn-main btn-block" id="l-btn">Entrar</button>
         <p class="hint" style="text-align:center;margin-top:12px">Esqueceu a senha? Fale com a organização do Distripori.</p>
@@ -39,8 +39,7 @@
           <p class="hint" style="margin:12px 0 0">Vagas: <b id="s-vagas">16</b> de 16</p>
           <label class="field"><span>Clube</span><select id="s-club"></select></label>
           <label class="field"><span>Nome da unidade</span><input id="s-unit" placeholder="Ex.: Águias"></label>
-          <label class="field"><span>Crie uma senha</span><input id="s-pass" type="password" autocomplete="new-password"><span class="hint">Pelo menos 4 caracteres. Guarde bem: é com ela que a unidade entra.</span></label>
-          <label class="field"><span>Confirme a senha</span><input id="s-pass2" type="password" autocomplete="new-password"></label>
+          <p class="hint" style="margin-top:12px">A senha de 4 números é criada pelo sistema e aparece logo depois do cadastro.</p>
           <div class="err hidden" id="s-err"></div>
           <button class="btn btn-main btn-block" id="s-btn">Cadastrar unidade</button>
         </div>
@@ -50,18 +49,9 @@
 
   <!-- Conta da unidade -->
   <section class="wrap hidden" id="v-home">
-    <div class="score">
-      <div><small>Pontos aprovados</small><b id="pts">0</b></div>
-      <div class="pos"><small>No ranking</small><b id="pos">—</b></div>
-    </div>
-    <div class="card" id="contact">
-      <h3 style="color:var(--wood)">Contato do conselheiro</h3>
-      <p class="hint" style="margin:4px 0 0">Para a organização falar com a unidade.</p>
-      <label class="field"><span>Nome do conselheiro</span><input id="c-name" maxlength="80"></label>
-      <label class="field"><span>WhatsApp</span><input id="c-wa" inputmode="tel" placeholder="(81) 99999-9999" maxlength="20"></label>
-      <button class="btn btn-wood btn-sm" id="c-save" style="margin-top:12px">Salvar contato</button>
-    </div>
-    <div id="reqs"></div>
+    <div class="score"><div><small>Total de pontos aprovados</small><b id="pts">0</b></div></div>
+    <p class="hint" style="margin:14px 2px 0">Toque num requisito para ver como fazer e enviar.</p>
+    <div id="reqs" class="reqs"></div>
     <button class="btn btn-soft btn-block" id="logout">Sair da unidade</button>
   </section>
 </main>
@@ -80,9 +70,19 @@
     <button class="btn btn-main btn-block" id="m-send-btn" disabled>Enviar requisito</button>
   </div>
 </div>
+<!-- Senha criada no cadastro -->
+<div class="modal hidden" id="m-pin" role="dialog" aria-modal="true">
+  <div class="modal-box pin-box">
+    <h2>Unidade cadastrada!</h2>
+    <p>Esta é a senha da sua unidade. Anote e guarde bem: é com ela que vocês entram.</p>
+    <div class="pin" id="pin">0000</div>
+    <p class="hint">Para entrar: escolha o clube, escreva o nome da unidade e esta senha.</p>
+    <button class="btn btn-main btn-block" id="pin-ok">Já anotei a senha</button>
+  </div>
+</div>
 <div class="toast hidden" id="toast"></div>
 <footer class="foot"><a href="https://instagram.com/palmaresdbv" target="_blank" rel="noopener">@palmaresdbv</a><small>I Distripori Palmares</small></footer>
 <script src="assets/common.js?v=1"></script>
-<script src="assets/app.js?v=2"></script>
+<script src="assets/app.js?v=3"></script>
 </body>
 </html>

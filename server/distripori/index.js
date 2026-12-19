@@ -37,9 +37,13 @@ run(`CREATE TABLE IF NOT EXISTS dp_subs (
   enviado_em TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')), avaliado_em TEXT
 )`);
 run('CREATE INDEX IF NOT EXISTS idx_dp_subs_unit ON dp_subs(unit_id, req_id)');
+// Senha da unidade: 4 números sorteados pelo sistema, sem repetir entre as unidades (a organização vê).
+if (!all('PRAGMA table_info(dp_units)').some((c) => c.name === 'senha')) run('ALTER TABLE dp_units ADD COLUMN senha TEXT');
 run(`CREATE TABLE IF NOT EXISTS dp_settings (key TEXT PRIMARY KEY, value TEXT)`);
 
 const setting = (k) => get('SELECT value FROM dp_settings WHERE key = ?', k)?.value ?? null;
+/** A logo enviada no painel ou, sem ela, a do evento que já vem no site. */
+const logoUrl = () => (setting('logo') ? '/api/distripori/logo' : '/distripori/assets/logo.webp');
 const setSetting = (k, v) => run('INSERT INTO dp_settings (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value', k, v);
 
 // Dados iniciais: os clubes e os 8 requisitos (só na primeira vez).
@@ -59,6 +63,13 @@ if (!get('SELECT 1 FROM dp_reqs LIMIT 1')) {
 }
 
 // ---------- Ajudantes ----------
+/** 4 números que nenhuma outra unidade usa. */
+function newPin() {
+  for (;;) {
+    const pin = String(crypto.randomInt(1000, 10000));
+    if (!get('SELECT 1 FROM dp_units WHERE senha = ?', pin)) return pin;
+  }
+}
 class DpError extends Error { constructor(msg, status = 400) { super(msg); this.status = status; } }
 const fail = (msg, status) => { throw new DpError(msg, status); };
 const norm = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/^unidade\s+/, '').trim().replace(/\s+/g, ' ');
@@ -72,7 +83,7 @@ const subOut = (s) => ({ ...s, itens: JSON.parse(s.itens || '[]') });
 
 const pointsOf = (unitId) => get(`SELECT COALESCE(SUM(pontos), 0) n FROM dp_subs WHERE unit_id = ? AND status = 'aprovado'`, unitId).n;
 function ranking() {
-  return all(`SELECT u.id, u.nome, c.nome AS clube, u.conselheiro, u.whatsapp,
+  return all(`SELECT u.id, u.nome, c.nome AS clube, u.senha, u.conselheiro, u.whatsapp,
       COALESCE((SELECT SUM(s.pontos) FROM dp_subs s WHERE s.unit_id = u.id AND s.status = 'aprovado'), 0) AS pontos,
       (SELECT COUNT(*) FROM dp_subs s WHERE s.unit_id = u.id AND s.status = 'aprovado') AS aprovados,
       (SELECT COUNT(*) FROM dp_subs s WHERE s.unit_id = u.id AND s.status = 'enviado') AS aguardando
@@ -124,13 +135,15 @@ const upload = multer({
 });
 const dropFiles = (itens) => itens.forEach((i) => { if (i.arquivo) fs.rm(path.join(FILES, path.basename(i.arquivo)), { force: true }, () => {}); });
 
+for (const u of all('SELECT id FROM dp_units WHERE senha IS NULL')) run('UPDATE dp_units SET senha = ? WHERE id = ?', newPin(), u.id);
+
 // ---------- Rotas ----------
 export const router = Router();
 const wrap = (fn) => (req, res, next) => { try { const out = fn(req, res); if (out !== undefined) res.json(out); } catch (e) { next(e); } };
 
 router.get('/distripori/info', wrap(() => {
   const total = get('SELECT COUNT(*) n FROM dp_units').n;
-  return { clubes: all('SELECT id, nome FROM dp_clubs WHERE ativo = 1 ORDER BY ordem, nome'), unidades: total, max: MAX_UNITS, vagas: Math.max(0, MAX_UNITS - total), logo: setting('logo') ? '/api/distripori/logo' : null };
+  return { clubes: all('SELECT id, nome FROM dp_clubs WHERE ativo = 1 ORDER BY ordem, nome'), unidades: total, max: MAX_UNITS, vagas: Math.max(0, MAX_UNITS - total), logo: logoUrl() };
 }));
 router.get('/distripori/logo', (req, res) => {
   const f = setting('logo');
@@ -144,23 +157,23 @@ router.post('/distripori/cadastro', wrap((req) => {
   if (!club) fail('Escolha o clube.');
   const nome = clean(b.unidade, 60);
   if (norm(nome).length < 2) fail('Escreva o nome da unidade.');
-  if (String(b.senha || '').length < 4) fail('A senha precisa ter pelo menos 4 caracteres.');
-  if (b.senha !== b.senha2) fail('As duas senhas não são iguais.');
   const token = newToken();
+  let senha;
   tx(() => {
     if (get('SELECT COUNT(*) n FROM dp_units').n >= MAX_UNITS) fail('Vagas esgotadas: as 16 unidades já foram cadastradas.', 409);
     if (get('SELECT 1 FROM dp_units WHERE club_id = ? AND nome_norm = ?', club.id, norm(nome))) fail('Esta unidade já está cadastrada neste clube. Use "Entrar".', 409);
-    const id = Number(run('INSERT INTO dp_units (club_id, nome, nome_norm, senha_hash) VALUES (?, ?, ?, ?)', club.id, nome, norm(nome), bcrypt.hashSync(String(b.senha), 10)).lastInsertRowid);
+    senha = newPin();
+    const id = Number(run('INSERT INTO dp_units (club_id, nome, nome_norm, senha_hash, senha) VALUES (?, ?, ?, ?, ?)', club.id, nome, norm(nome), '-', senha).lastInsertRowid);
     run('INSERT INTO dp_sessions (token, unit_id) VALUES (?, ?)', token, id);
   });
-  return { token };
+  return { token, senha };
 }));
 
 router.post('/distripori/login', wrap((req) => {
   guard(req);
   const b = req.body || {};
-  const u = get('SELECT id, senha_hash FROM dp_units WHERE club_id = ? AND nome_norm = ?', Number(b.club_id), norm(b.unidade));
-  if (!u || !bcrypt.compareSync(String(b.senha || ''), u.senha_hash)) { miss(req); fail('Clube, unidade ou senha não conferem.', 401); }
+  const u = get('SELECT id, senha FROM dp_units WHERE club_id = ? AND nome_norm = ?', Number(b.club_id), norm(b.unidade));
+  if (!u || !u.senha || u.senha !== String(b.senha || '').trim()) { miss(req); fail('Clube, unidade ou senha não conferem.', 401); }
   const token = newToken();
   run('INSERT INTO dp_sessions (token, unit_id) VALUES (?, ?)', token, u.id);
   return { token };
@@ -279,7 +292,7 @@ router.get('/distripori/admin/painel', adminAuth, wrap(() => {
   return {
     unidades: ranking(), requisitos: reqs, envios: subs, max: MAX_UNITS,
     clubes: all('SELECT * FROM dp_clubs ORDER BY ordem, nome').map((c) => ({ ...c, ativo: !!c.ativo, unidades: get('SELECT COUNT(*) n FROM dp_units WHERE club_id = ?', c.id).n })),
-    logo: setting('logo') ? '/api/distripori/logo' : null,
+    logo: logoUrl(),
   };
 }));
 
@@ -335,10 +348,10 @@ router.put('/distripori/admin/clubes', adminAuth, wrap((req) => {
 router.post('/distripori/admin/unidade/:id/senha', adminAuth, wrap((req) => {
   const u = get('SELECT id FROM dp_units WHERE id = ?', Number(req.params.id));
   if (!u) fail('Unidade não encontrada.', 404);
-  if (String(req.body.nova || '').length < 4) fail('A nova senha precisa ter pelo menos 4 caracteres.');
-  run('UPDATE dp_units SET senha_hash = ? WHERE id = ?', bcrypt.hashSync(String(req.body.nova), 10), u.id);
+  const senha = newPin();
+  run('UPDATE dp_units SET senha = ? WHERE id = ?', senha, u.id);
   run('DELETE FROM dp_sessions WHERE unit_id = ?', u.id); // sai dos aparelhos conectados
-  return { ok: true };
+  return { senha };
 }));
 router.delete('/distripori/admin/unidade/:id', adminAuth, wrap((req) => {
   const id = Number(req.params.id);

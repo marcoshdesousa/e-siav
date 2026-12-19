@@ -44,17 +44,19 @@ function envio({ files = 1, links = [], membro, texto, datas, substitui } = {}) 
 }
 let info; let reqs; let admin; let tok;
 
-test('cadastro: clubes, senha confirmada, sem repetir clube + unidade, e login', async () => {
+let pin;
+test('cadastro: clubes, senha de 4 números sorteada, sem repetir clube + unidade, e login', async () => {
   info = (await call('/info')).body;
   assert.deepEqual(info.clubes.map((c) => c.nome), ['Estrela Guia', 'Alfa', 'Titânio', 'Querubins', 'Astros de Luz', 'Samuel Snow']);
   assert.equal(info.vagas, 16);
   const club = info.clubes[1].id;
-  assert.equal((await call('/cadastro', { method: 'POST', body: { club_id: club, unidade: 'Águias', senha: 'abcd', senha2: 'abce' } })).status, 400, 'senhas diferentes');
-  tok = (await call('/cadastro', { method: 'POST', body: { club_id: club, unidade: 'Águias', senha: 'abcd', senha2: 'abcd' } })).body.token;
+  const r = (await call('/cadastro', { method: 'POST', body: { club_id: club, unidade: 'Águias' } })).body;
+  tok = r.token; pin = r.senha;
   assert.ok(tok);
-  assert.equal((await call('/cadastro', { method: 'POST', body: { club_id: club, unidade: 'unidade aguias', senha: 'x1234', senha2: 'x1234' } })).status, 409, 'mesmo clube + unidade');
-  assert.equal((await call('/login', { method: 'POST', body: { club_id: club, unidade: 'aguias', senha: 'errada' } })).status, 401);
-  assert.ok((await call('/login', { method: 'POST', body: { club_id: club, unidade: 'ÁGUIAS', senha: 'abcd' } })).body.token);
+  assert.match(pin, /^\d{4}$/, 'senha de 4 números');
+  assert.equal((await call('/cadastro', { method: 'POST', body: { club_id: club, unidade: 'unidade aguias' } })).status, 409, 'mesmo clube + unidade');
+  assert.equal((await call('/login', { method: 'POST', body: { club_id: club, unidade: 'aguias', senha: '0000' } })).status, 401);
+  assert.ok((await call('/login', { method: 'POST', body: { club_id: club, unidade: 'ÁGUIAS', senha: pin } })).body.token);
   const me = (await call('/eu', { token: tok })).body;
   reqs = me.requisitos;
   assert.equal(reqs.length, 8);
@@ -97,7 +99,7 @@ test('organização: senha, aprovar soma pontos, recusar com motivo e a unidade 
   // Arquivo: a organização vê; outra unidade não.
   const foto = p.envios.find((s) => s.itens[0]?.arquivo).itens[0].arquivo;
   assert.equal((await fetch(`${BASE}/arquivo/${foto}?t=${admin}`)).status, 200);
-  const outra = (await call('/cadastro', { method: 'POST', body: { club_id: info.clubes[0].id, unidade: 'Leões', senha: 'leao1', senha2: 'leao1' } })).body.token;
+  const outra = (await call('/cadastro', { method: 'POST', body: { club_id: info.clubes[0].id, unidade: 'Leões' } })).body.token;
   assert.equal((await fetch(`${BASE}/arquivo/${foto}?t=${outra}`)).status, 403);
 });
 
@@ -110,12 +112,15 @@ test('prazo encerrado trava; organização edita requisito, redefine senha e o l
   const novo = (await call('/admin/requisito', { method: 'POST', token: admin, body: { titulo: 'GOG 2.0: desafio 1', pontos: 300, prazo: '2027-04-30', qtd_arquivos: 1, aceita: ['foto'], modo: 'unico' } })).body;
   assert.ok(novo.id);
   const u = (await call('/admin/painel', { token: admin })).body.unidades.find((x) => x.nome === 'Águias');
-  await call(`/admin/unidade/${u.id}/senha`, { method: 'POST', token: admin, body: { nova: 'nova9' } });
+  const nova = (await call(`/admin/unidade/${u.id}/senha`, { method: 'POST', token: admin })).body.senha;
+  assert.match(nova, /^\d{4}$/);
   assert.equal((await call('/eu', { token: tok })).status, 401, 'sai dos aparelhos');
-  assert.ok((await call('/login', { method: 'POST', body: { club_id: info.clubes[1].id, unidade: 'Águias', senha: 'nova9' } })).body.token);
-  for (let i = 0; i < 14; i++) assert.equal((await call('/cadastro', { method: 'POST', body: { club_id: info.clubes[i % 6].id, unidade: `Unidade ${i + 10}`, senha: 'abcd', senha2: 'abcd' } })).status, 200);
+  assert.ok((await call('/login', { method: 'POST', body: { club_id: info.clubes[1].id, unidade: 'Águias', senha: nova } })).body.token);
+  for (let i = 0; i < 14; i++) assert.equal((await call('/cadastro', { method: 'POST', body: { club_id: info.clubes[i % 6].id, unidade: `Unidade ${i + 10}` } })).status, 200);
+  const senhas = (await call('/admin/painel', { token: admin })).body.unidades.map((x) => x.senha);
+  assert.equal(new Set(senhas).size, 16, 'nenhuma senha repetida');
   assert.equal((await call('/info')).body.vagas, 0);
-  const full = await call('/cadastro', { method: 'POST', body: { club_id: info.clubes[0].id, unidade: 'Sobrando', senha: 'abcd', senha2: 'abcd' } });
+  const full = await call('/cadastro', { method: 'POST', body: { club_id: info.clubes[0].id, unidade: 'Sobrando' } });
   assert.equal(full.status, 409);
   assert.match(full.body.error, /Vagas esgotadas/);
 });

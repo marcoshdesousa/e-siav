@@ -35,7 +35,7 @@
 
   async function load() {
     D = await call('/admin/painel');
-    if (D.logo) $('logo-box').innerHTML = `<img class="logo" src="${D.logo}?v=${Date.now()}" alt="I Distripori Palmares">`;
+    if (D.logo) $('logo-box').innerHTML = `<img class="logo" src="${D.logo}" alt="I Distripori Palmares">`;
     const wait = D.envios.filter((s) => s.status === 'enviado').length;
     $('b-wait').textContent = wait || '';
     const keepU = $('f-unit').value; const keepR = $('f-req').value;
@@ -116,8 +116,8 @@
     a.href = URL.createObjectURL(blob); a.download = `${name}-${new Date().toISOString().slice(0, 10)}.csv`; a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   }
-  $('csv-rank').addEventListener('click', () => csv('distripori-ranking', ['Posição', 'Unidade', 'Clube', 'Pontos aprovados', 'Envios aprovados', 'Aguardando', 'Conselheiro', 'WhatsApp'],
-    D.unidades.map((u) => [u.posicao, u.nome, u.clube, u.pontos, u.aprovados, u.aguardando, u.conselheiro || '', u.whatsapp || ''])));
+  $('csv-rank').addEventListener('click', () => csv('distripori-ranking', ['Posição', 'Unidade', 'Clube', 'Pontos aprovados', 'Envios aprovados', 'Aguardando'],
+    D.unidades.map((u) => [u.posicao, u.nome, u.clube, u.pontos, u.aprovados, u.aguardando])));
   $('csv-envios').addEventListener('click', () => csv('distripori-envios', ['Enviado em', 'Unidade', 'Clube', 'Requisito', 'Membro', 'Informado', 'Status', 'Pontos', 'Motivo', 'Arquivos/links'],
     filtered().map((s) => [brDateTime(s.enviado_em), s.unidade, s.clube, s.requisito, s.membro || '', s.texto || '', ST[s.status], s.pontos ?? '', s.motivo || '',
       s.itens.map((it) => (it.tipo === 'link' ? it.url : `${KIND[it.tipo]}: ${it.nome || it.arquivo}`) + (it.data ? ` (${br(it.data)})` : '')).join(' | ')])));
@@ -126,8 +126,8 @@
   function renderUnits() {
     $('u-count').textContent = `${D.unidades.length} de ${D.max} unidades cadastradas.`;
     $('unidades').innerHTML = D.unidades.map((u) => `<div class="unit" data-id="${u.id}">
-      <div><b>${esc(u.nome)}</b> · ${esc(u.clube)}<small>${u.conselheiro ? `Conselheiro: ${esc(u.conselheiro)}` : 'Sem conselheiro informado'}${u.whatsapp ? ` · WhatsApp: ${esc(u.whatsapp)}` : ''} · ${fmtPts(u.pontos)} pts</small></div>
-      <div class="row-btns" style="margin:0"><button class="btn btn-soft btn-sm" data-u="senha">Redefinir senha</button><button class="btn btn-red btn-sm" data-u="apagar">Apagar</button></div></div>`).join('')
+      <div><b>${esc(u.nome)}</b> · ${esc(u.clube)}<small>Senha: <b style="font:inherit;color:var(--rust);letter-spacing:.1em">${esc(u.senha || '—')}</b> · ${fmtPts(u.pontos)} pts</small></div>
+      <div class="row-btns" style="margin:0"><button class="btn btn-soft btn-sm" data-u="senha">Nova senha</button><button class="btn btn-red btn-sm" data-u="apagar">Apagar</button></div></div>`).join('')
       || '<p class="hint">Nenhuma unidade cadastrada ainda.</p>';
   }
   $('unidades').addEventListener('click', (e) => {
@@ -136,9 +136,11 @@
     const u = D.unidades.find((x) => x.id === Number(b.closest('.unit').dataset.id));
     if (b.dataset.u === 'senha') {
       modal(`<div class="modal-head"><h2>Nova senha: ${esc(u.nome)}</h2><button class="x" data-close aria-label="Fechar">×</button></div>
-        <label class="field"><span>Nova senha</span><input id="ns" type="text" autocomplete="off"><span class="hint">Pelo menos 4 caracteres. Passe para a unidade; ela sai dos aparelhos conectados.</span></label>
-        <button class="btn btn-wood btn-block" id="ns-ok">Salvar nova senha</button>`);
-      $('ns-ok').addEventListener('click', async () => { try { await call(`/admin/unidade/${u.id}/senha`, { method: 'POST', body: { nova: $('ns').value } }); closeModal(); toast('Senha redefinida.'); } catch (er) { toast(er.message, true); } });
+        <p>O sistema sorteia uma nova senha de 4 números e a unidade sai dos aparelhos conectados. A senha atual (${esc(u.senha || '—')}) deixa de valer.</p>
+        <button class="btn btn-wood btn-block" id="ns-ok">Sortear nova senha</button>`);
+      $('ns-ok').addEventListener('click', async () => {
+        try { const r = await call(`/admin/unidade/${u.id}/senha`, { method: 'POST' }); $('m-in').innerHTML = `<div class="modal-head"><h2>Nova senha</h2><button class="x" data-close aria-label="Fechar">×</button></div><p>Passe para a unidade ${esc(u.nome)}:</p><div class="pin" style="font:400 56px var(--title);letter-spacing:.25em;text-align:center;color:var(--rust)">${r.senha}</div>`; load(); } catch (er) { toast(er.message, true); }
+      });
     } else {
       modal(`<div class="modal-head"><h2>Apagar ${esc(u.nome)}?</h2><button class="x" data-close aria-label="Fechar">×</button></div>
         <p>Apaga a unidade, todos os envios e os pontos dela, e libera a vaga. Não dá para desfazer.</p>

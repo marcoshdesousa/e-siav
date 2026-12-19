@@ -30,14 +30,15 @@
     err('s-err', '');
     if (!$('s-club').value) return err('s-err', 'Escolha o clube.');
     if (!$('s-unit').value.trim()) return err('s-err', 'Escreva o nome da unidade.');
-    if ($('s-pass').value.length < 4) return err('s-err', 'A senha precisa ter pelo menos 4 caracteres.');
-    if ($('s-pass').value !== $('s-pass2').value) return err('s-err', 'As duas senhas não são iguais.');
     try {
-      const r = await api('/cadastro', { method: 'POST', body: { club_id: $('s-club').value, unidade: $('s-unit').value, senha: $('s-pass').value, senha2: $('s-pass2').value } });
-      toast('Unidade cadastrada! Bem-vindos ao Distripori.');
+      const r = await api('/cadastro', { method: 'POST', body: { club_id: $('s-club').value, unidade: $('s-unit').value } });
       await enter(r.token);
+      $('pin').textContent = r.senha;
+      $('m-pin').classList.remove('hidden');
     } catch (e) { err('s-err', e.message); if (e.status === 409 && /Vagas/.test(e.message)) loadInfo(); }
   });
+
+  $('pin-ok').addEventListener('click', () => $('m-pin').classList.add('hidden'));
 
   // ---------- Conta da unidade ----------
   function status(r) {
@@ -52,15 +53,17 @@
     return r.encerrado ? 'encerrado' : 'pendente';
   }
   const ST = { pendente: 'Pendente', enviado: 'Enviado', aprovado: 'Aprovado', recusado: 'Recusado', encerrado: 'Prazo encerrado' };
+  const open = new Set();
   function card(r, n) {
     const st = status(r);
     const one = r.envios[0];
     const canSend = !r.encerrado && (r.modo === 'multiplo' || !one || one.status === 'recusado');
     const files = `${r.qtd_arquivos} ${r.qtd_arquivos === 1 ? 'arquivo' : 'arquivos'}`;
-    let body = `<p>${esc(r.descricao)}</p>`;
+    const ok = r.envios.filter((x) => x.status === 'aprovado').length;
+    const extra = r.modo === 'multiplo' && r.envios.length ? ` · ${r.envios.length} ${r.envios.length === 1 ? 'inscrição' : 'inscrições'}` : '';
+    let body = `<p>${esc(r.descricao)}</p><div class="req-meta" style="margin-bottom:8px"><span class="chip">${accepts(r)}</span><span class="chip">${files}</span></div>`;
     if (r.modo === 'multiplo') {
-      const ok = r.envios.filter((x) => x.status === 'aprovado').length;
-      body += r.envios.length ? `<div class="hint" style="margin-bottom:4px"><b>${r.envios.length}</b> ${r.envios.length === 1 ? 'inscrição enviada' : 'inscrições enviadas'} · <b>${ok}</b> aprovada(s) = <b>${fmtPts(ok * r.pontos)} pts</b></div>` + r.envios.map((x) => `
+      body += r.envios.length ? `<div class="hint" style="margin-bottom:4px"><b>${ok}</b> aprovada(s) = <b>${fmtPts(ok * r.pontos)} pts</b></div>` + r.envios.map((x) => `
         <div class="entry"><div><b>${esc(x.membro)}</b><small>Enviado em ${brDateTime(x.enviado_em)}</small>${x.status === 'recusado' ? `<div class="motivo">Recusado: ${esc(x.motivo)}</div>` : ''}</div>
           <div style="text-align:right"><span class="st ${x.status}">${ST[x.status]}</span>${x.status === 'recusado' && !r.encerrado ? `<br><button class="btn btn-soft btn-sm" style="margin-top:6px" data-send="${r.id}" data-sub="${x.id}">Reenviar</button>` : ''}</div></div>`).join('') : '';
     } else if (one) {
@@ -70,20 +73,19 @@
     const btn = r.encerrado ? '<button class="btn btn-soft btn-block" disabled>Prazo encerrado</button>'
       : r.modo === 'multiplo' ? `<button class="btn btn-main btn-block" data-send="${r.id}">+ Enviar inscrição</button>`
         : canSend ? `<button class="btn btn-main btn-block" data-send="${r.id}" ${one ? `data-sub="${one.id}"` : ''}>${one ? 'Reenviar requisito' : 'Enviar requisito'}</button>` : '';
-    return `<div class="req${r.encerrado && st !== 'aprovado' ? ' locked' : ''}">
-      <div class="req-head"><span class="req-num">${n}</span><div style="flex:1"><h3>${esc(r.titulo)}</h3>
-        <div class="req-meta"><span class="chip pts">${fmtPts(r.pontos)} pts${r.modo === 'multiplo' ? ' por inscrição' : ''}</span><span class="chip">Prazo ${br(r.prazo)}</span><span class="chip">${accepts(r)}</span><span class="chip">${files}</span></div></div>
-        <span class="st ${st}">${ST[st]}</span></div>
-      <div class="req-body">${body}${btn}</div></div>`;
+    const isOpen = open.has(r.id);
+    return `<div class="req${r.encerrado && st !== 'aprovado' ? ' locked' : ''}${isOpen ? ' open' : ''}" data-req="${r.id}">
+      <button type="button" class="req-head" data-toggle="${r.id}" aria-expanded="${isOpen}">
+        <span class="req-num">${n}</span>
+        <span class="req-main"><b>${esc(r.titulo)}</b><small><span class="pts">${fmtPts(r.pontos)} pts${r.modo === 'multiplo' ? '/inscrição' : ''}</span> · até ${br(r.prazo).slice(0, 5)}${extra}</small></span>
+        <span class="st ${st}">${ST[st]}</span>
+      </button>
+      ${isOpen ? `<div class="req-body">${body}${btn}</div>` : ''}</div>`;
   }
   function render() {
     $('who').innerHTML = `${esc(me.unidade.nome)} · ${esc(me.unidade.clube)}`;
     $('who').classList.remove('hidden');
     $('pts').textContent = fmtPts(me.pontos);
-    $('pos').textContent = me.posicao && me.pontos > 0 ? `${me.posicao}º` : '—';
-    $('c-name').value = me.unidade.conselheiro || '';
-    $('c-wa').value = me.unidade.whatsapp || '';
-    contactMode(!!(me.unidade.conselheiro && me.unidade.whatsapp));
     $('reqs').innerHTML = me.requisitos.map((r, i) => card(r, i + 1)).join('');
   }
   async function loadMe() {
@@ -91,22 +93,11 @@
       if (e.status === 401) { token = null; store.del(); await loadInfo(); show('v-auth'); } else { toast(e.message, true); }
     }
   }
-  $('reqs').addEventListener('click', (e) => { const b = e.target.closest('[data-send]'); if (b) openSend(Number(b.dataset.send), b.dataset.sub ? Number(b.dataset.sub) : null); });
-  // Contato preenchido: mostra só o resumo (com Editar).
-  function contactMode(done) {
-    $('contact').querySelectorAll('.field, #c-save, .hint').forEach((el) => el.classList.toggle('hidden', done));
-    let sum = $('c-sum');
-    if (!sum) { sum = document.createElement('div'); sum.id = 'c-sum'; $('contact').appendChild(sum); }
-    sum.classList.toggle('hidden', !done);
-    if (done) sum.innerHTML = `<p style="margin:6px 0 0"><b>${esc($('c-name').value)}</b> · ${esc($('c-wa').value)}</p><button class="btn btn-soft btn-sm" style="margin-top:8px" id="c-edit">Editar</button>`;
-  }
-  $('contact').addEventListener('click', (e) => { if (e.target.id === 'c-edit') contactMode(false); });
-  $('c-save').addEventListener('click', async () => {
-    try {
-      await api('/eu/contato', { method: 'PUT', token, body: { conselheiro: $('c-name').value, whatsapp: $('c-wa').value } });
-      toast('Contato salvo.');
-      contactMode(!!($('c-name').value.trim() && $('c-wa').value.trim()));
-    } catch (e) { toast(e.message, true); }
+  $('reqs').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-send]');
+    if (b) return openSend(Number(b.dataset.send), b.dataset.sub ? Number(b.dataset.sub) : null);
+    const t = e.target.closest('[data-toggle]');
+    if (t) { const id = Number(t.dataset.toggle); if (open.has(id)) open.delete(id); else open.add(id); render(); }
   });
   $('logout').addEventListener('click', async () => {
     try { await api('/sair', { method: 'POST', token }); } catch { /* já saiu */ }
@@ -206,7 +197,7 @@
   // ---------- Começo ----------
   async function loadInfo() {
     info = await api('/info');
-    if (info.logo) $('logo-box').innerHTML = `<img class="logo" src="${info.logo}" alt="I Distripori Palmares">`;
+    if (info.logo && !info.logo.endsWith('assets/logo.webp')) $('logo-box').innerHTML = `<img class="logo" src="${info.logo}" alt="I Distripori Palmares">`;
     fillClubs($('l-club')); fillClubs($('s-club'));
     $('s-vagas').textContent = info.vagas;
     $('s-full').classList.toggle('hidden', info.vagas > 0); $('s-form').classList.toggle('hidden', info.vagas <= 0);
