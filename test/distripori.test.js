@@ -60,6 +60,8 @@ test('cadastro: clubes, senha de 4 números sorteada, sem repetir clube + unidad
   reqs = me.requisitos;
   assert.equal(reqs.length, 8);
   assert.deepEqual(reqs.map((r) => r.pontos), [1000, 1000, 1000, 1000, 500, 200, 500, 500]);
+  assert.deepEqual(reqs.slice(0, 3).map((r) => [r.pix_chave, r.valor_centavos, r.max_envios]),
+    [['acoliabrasil@gmail.com', 2000, null], ['acoliabrasil@gmail.com', 2000, null], ['acoliabrasil@gmail.com', 2000, 2]], 'Pix de R$ 20; conselheiros até 2');
 });
 
 test('envios: arquivos exigidos, inscrições somando, @ do perfil, datas e só reenvia recusado', async () => {
@@ -67,6 +69,9 @@ test('envios: arquivos exigidos, inscrições somando, @ do perfil, datas e só 
   assert.equal((await call(`/envio/${capitaes.id}`, { method: 'POST', token: tok, body: envio() })).status, 400, 'falta o nome do membro');
   assert.equal((await call(`/envio/${capitaes.id}`, { method: 'POST', token: tok, body: envio({ membro: 'Ana Souza' }) })).status, 200);
   assert.equal((await call(`/envio/${capitaes.id}`, { method: 'POST', token: tok, body: envio({ membro: 'Pedro Lima' }) })).status, 200, 'várias inscrições');
+  const cons = reqs[2];
+  for (const n of ['Carla Dias', 'João Reis']) assert.equal((await call(`/envio/${cons.id}`, { method: 'POST', token: tok, body: envio({ membro: n }) })).status, 200);
+  assert.equal((await call(`/envio/${cons.id}`, { method: 'POST', token: tok, body: envio({ membro: 'Terceiro Nome' }) })).status, 409, 'conselheiros: até 2');
   assert.equal((await call(`/envio/${doisVideos.id}`, { method: 'POST', token: tok, body: envio({ files: 0, links: ['https://instagram.com/p/1'] }) })).status, 400, '1 de 2 não envia');
   assert.equal((await call(`/envio/${doisVideos.id}`, { method: 'POST', token: tok, body: envio({ files: 0, links: ['https://instagram.com/p/1', 'https://instagram.com/p/2'] }) })).status, 200);
   assert.equal((await call(`/envio/${doisVideos.id}`, { method: 'POST', token: tok, body: envio({ files: 1 }) })).status, 400, 'vídeo não aceita foto');
@@ -86,7 +91,7 @@ test('organização: senha, aprovar soma pontos, recusar com motivo e a unidade 
   assert.equal((await call('/admin/login', { method: 'POST', body: { senha: 'x' } })).status, 401);
   admin = (await call('/admin/login', { method: 'POST', body: { senha: 'org2027' } })).body.token;
   let p = (await call('/admin/painel', { token: admin })).body;
-  assert.equal(p.envios.length, 6);
+  assert.equal(p.envios.length, 8);
   const caps = p.envios.filter((s) => s.req_id === reqs[0].id);
   for (const s of caps) await call(`/admin/envio/${s.id}`, { method: 'POST', token: admin, body: { acao: 'aprovar' } });
   const enc = p.envios.find((s) => s.req_id === reqs[3].id);

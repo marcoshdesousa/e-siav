@@ -54,6 +54,19 @@
   }
   const ST = { pendente: 'Pendente', enviado: 'Enviado', aprovado: 'Aprovado', recusado: 'Recusado', encerrado: 'Prazo encerrado' };
   const open = new Set();
+  const money = (c) => (c / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+  /** Pagamento da inscrição no Pix: valor e chave com o botão de copiar. */
+  function pixBox(r) {
+    if (!r.pix_chave) return '';
+    return `<div class="pix">${r.valor_centavos ? `<div class="pix-val"><small>Valor da inscrição</small><b>${money(r.valor_centavos)}</b><small>por participante</small></div>` : ''}
+      <div class="pix-key"><small>Chave Pix</small><b>${esc(r.pix_chave)}</b></div>
+      <button type="button" class="btn btn-wood btn-sm" data-copy="${esc(r.pix_chave)}">Copiar chave Pix</button></div>`;
+  }
+  document.addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-copy]');
+    if (!b) return;
+    try { await navigator.clipboard.writeText(b.dataset.copy); toast('Chave Pix copiada! Cole no app do seu banco.'); } catch { toast('Não deu para copiar. Selecione a chave e copie.', true); }
+  });
   function card(r, n) {
     const st = status(r);
     const one = r.envios[0];
@@ -61,7 +74,9 @@
     const files = `${r.qtd_arquivos} ${r.qtd_arquivos === 1 ? 'arquivo' : 'arquivos'}`;
     const ok = r.envios.filter((x) => x.status === 'aprovado').length;
     const extra = r.modo === 'multiplo' && r.envios.length ? ` · ${r.envios.length} ${r.envios.length === 1 ? 'inscrição' : 'inscrições'}` : '';
-    let body = `<p>${esc(r.descricao)}</p><div class="req-meta" style="margin-bottom:8px"><span class="chip">${accepts(r)}</span><span class="chip">${files}</span></div>`;
+    const usados = r.envios.filter((x) => x.status !== 'recusado').length;
+    const cheio = r.modo === 'multiplo' && r.max_envios && usados >= r.max_envios;
+    let body = `<p>${esc(r.descricao)}</p><div class="req-meta" style="margin-bottom:8px"><span class="chip">${accepts(r)}</span><span class="chip">${files}</span>${r.max_envios ? `<span class="chip">Até ${r.max_envios} inscrições</span>` : ''}</div>${pixBox(r)}`;
     if (r.modo === 'multiplo') {
       body += r.envios.length ? `<div class="hint" style="margin-bottom:4px"><b>${ok}</b> aprovada(s) = <b>${fmtPts(ok * r.pontos)} pts</b></div>` + r.envios.map((x) => `
         <div class="entry"><div><b>${esc(x.membro)}</b><small>Enviado em ${brDateTime(x.enviado_em)}</small>${x.status === 'recusado' ? `<div class="motivo">Recusado: ${esc(x.motivo)}</div>` : ''}</div>
@@ -72,7 +87,7 @@
       if (one.status === 'recusado') body += `<div class="motivo">Recusado: ${esc(one.motivo)}</div>`;
     }
     const btn = r.encerrado ? '<button class="btn btn-soft btn-block" disabled>Prazo encerrado</button>'
-      : r.modo === 'multiplo' ? `<button class="btn btn-main btn-block" data-send="${r.id}">+ Enviar inscrição</button>`
+      : r.modo === 'multiplo' ? (cheio ? `<p class="hint" style="text-align:center;margin-top:10px"><b>${usados} de ${r.max_envios}</b> inscrições enviadas (o máximo).</p>` : `<button class="btn btn-main btn-block" data-send="${r.id}">+ Enviar inscrição${r.max_envios ? ` (${usados} de ${r.max_envios})` : ''}</button>`)
         : canSend ? `<button class="btn btn-main btn-block" data-send="${r.id}" ${one ? `data-sub="${one.id}"` : ''}>${!one ? 'Enviar requisito' : one.status === 'recusado' ? 'Reenviar requisito' : 'Alterar envio'}</button>` : '';
     const isOpen = open.has(r.id);
     return `<div class="req${r.encerrado && st !== 'aprovado' ? ' locked' : ''}${isOpen ? ' open' : ''}" data-req="${r.id}">
@@ -112,7 +127,7 @@
     cur = { r, sub: subId, slots: Array.from({ length: r.qtd_arquivos }, () => ({ kind: null, file: null, url: '', data: '' })), busy: false };
     $('m-title').textContent = r.titulo;
     $('m-desc').textContent = r.descricao;
-    $('m-fields').innerHTML = (r.modo === 'multiplo' ? '<label class="field"><span>Nome do membro inscrito</span><input id="m-member" maxlength="80" placeholder="Nome e sobrenome"></label>' : '')
+    $('m-fields').innerHTML = pixBox(r) + (r.modo === 'multiplo' ? '<label class="field"><span>Nome do participante</span><input id="m-member" maxlength="80" placeholder="Nome e sobrenome"></label>' : '')
       + (r.campo_texto ? `<label class="field"><span>${esc(r.campo_texto)}</span><input id="m-text" maxlength="120" placeholder="${/@/.test(r.campo_texto) ? '@suaunidade' : ''}"></label>` : '');
     $('m-pts').textContent = `${fmtPts(r.pontos)} pts`;
     ['m-bar', 'm-barlbl', 'm-err'].forEach((id) => $(id).classList.add('hidden'));
@@ -125,7 +140,7 @@
     const r = cur.r;
     $('m-slots').innerHTML = cur.slots.map((s, i) => {
       const done = slotDone(s);
-      const label = r.qtd_arquivos > 1 ? `${r.aceita.includes('video') ? 'Vídeo' : r.aceita.includes('foto') ? 'Foto' : 'Arquivo'} ${i + 1}` : 'Arquivo';
+      const label = r.qtd_arquivos > 1 ? `${r.aceita.includes('video') ? 'Vídeo' : r.aceita.includes('foto') ? 'Foto' : 'Arquivo'} ${i + 1}` : r.pix_chave ? 'Comprovante de pagamento' : 'Arquivo';
       let inner = `<div class="slot-pick">${fileKinds().map((k) => `<label class="btn btn-soft btn-sm">${s.kind === k ? 'Trocar ' + KIND[k].toLowerCase() : KIND[k]}<input type="file" hidden accept="${ACCEPT[k]}" data-i="${i}" data-k="${k}"></label>`).join('')}${r.aceita.includes('link') ? `<button type="button" class="btn btn-soft btn-sm" data-link="${i}">Link do post</button>` : ''}</div>`;
       if (s.kind === 'link') inner += `<input type="url" placeholder="https://..." value="${esc(s.url)}" data-url="${i}">`;
       if (s.file) {

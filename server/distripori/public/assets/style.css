@@ -129,3 +129,12 @@ main { flex: 1; }
 .pin-box { text-align: center; }
 .pin-box h2 { color: var(--wood); font-size: 26px; }
 .pin { font: 400 64px/1 var(--title); letter-spacing: .25em; color: var(--rust); background: #fff; border: 3px dashed var(--orange); border-radius: 18px; padding: 16px 0 16px .25em; margin: 14px 0; }
+/* Pagamento da inscrição no Pix */
+.pix { display: grid; grid-template-columns: auto 1fr; gap: 10px 14px; align-items: center; margin: 10px 0; padding: 12px 14px; border-radius: 14px; background: #fff8e0; border: 2px dashed var(--yellow); }
+.pix small { display: block; font-size: 12px; font-weight: 800; color: var(--muted); }
+.pix-val b { font: 400 26px/1.1 var(--title); color: var(--rust); }
+.pix-key b { font-weight: 900; color: var(--wood); word-break: break-all; }
+.pix .btn { grid-column: 1 / -1; }
+#m-fields .pix { margin-top: 12px; }
+@media (max-width: 480px) { .pix { grid-template-columns: 1fr; } .pix-val { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; } .pix-val b { font-size: 24px; } }
+.pix-key b { word-break: normal; overflow-wrap: anywhere; }

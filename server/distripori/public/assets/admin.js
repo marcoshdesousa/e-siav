@@ -64,7 +64,7 @@
     $('envios').innerHTML = list.length ? list.map((s) => `
       <div class="sub" data-id="${s.id}">
         <div class="sub-head"><div><b>${esc(s.requisito)}</b><div class="hint">${esc(s.unidade)} · ${esc(s.clube)} · enviado em ${brDateTime(s.enviado_em)}</div>
-          ${s.membro ? `<div><b style="font:inherit">Membro:</b> ${esc(s.membro)}</div>` : ''}${s.texto ? `<div><b style="font:inherit">Informado:</b> ${esc(s.texto)}</div>` : ''}</div>
+          ${s.membro ? `<div><b style="font:inherit">Participante:</b> ${esc(s.membro)}</div>` : ''}${s.texto ? `<div><b style="font:inherit">Informado:</b> ${esc(s.texto)}</div>` : ''}</div>
           <div><span class="st ${s.status}">${ST[s.status]}</span>${s.status === 'aprovado' ? ` <span class="chip pts">+${fmtPts(s.pontos)} pts</span>` : ''}</div></div>
         ${s.status === 'recusado' ? `<div class="motivo">Motivo: ${esc(s.motivo)}</div>` : ''}
         ${media(s)}
@@ -118,7 +118,7 @@
   }
   $('csv-rank').addEventListener('click', () => csv('distripori-ranking', ['Posição', 'Unidade', 'Clube', 'Pontos aprovados', 'Envios aprovados', 'Aguardando'],
     D.unidades.map((u) => [u.posicao, u.nome, u.clube, u.pontos, u.aprovados, u.aguardando])));
-  $('csv-envios').addEventListener('click', () => csv('distripori-envios', ['Enviado em', 'Unidade', 'Clube', 'Requisito', 'Membro', 'Informado', 'Status', 'Pontos', 'Motivo', 'Arquivos/links'],
+  $('csv-envios').addEventListener('click', () => csv('distripori-envios', ['Enviado em', 'Unidade', 'Clube', 'Requisito', 'Participante', 'Informado', 'Status', 'Pontos', 'Motivo', 'Arquivos/links'],
     filtered().map((s) => [brDateTime(s.enviado_em), s.unidade, s.clube, s.requisito, s.membro || '', s.texto || '', ST[s.status], s.pontos ?? '', s.motivo || '',
       s.itens.map((it) => (it.tipo === 'link' ? it.url : `${KIND[it.tipo]}: ${it.nome || it.arquivo}`) + (it.data ? ` (${br(it.data)})` : '')).join(' | ')])));
 
@@ -165,6 +165,9 @@
       <div class="checks"><span>Aceita:</span>${['foto', 'video', 'pdf', 'link'].map((k) => `<label><input type="checkbox" data-a="${k}"${has(k) ? ' checked' : ''}> ${KIND[k]}</label>`).join('')}</div>
       <div class="grid">
         <label class="field"><span>Campo de texto (opcional)</span><input data-k="campo_texto" value="${v('campo_texto')}" placeholder="Ex.: @ do Instagram"></label>
+        <label class="field"><span>Chave Pix (opcional)</span><input data-k="pix_chave" value="${v('pix_chave')}" placeholder="Para pagar a inscrição"></label>
+        <label class="field"><span>Valor da inscrição (R$)</span><input data-k="valor" inputmode="decimal" value="${r && r.valor_centavos != null ? (r.valor_centavos / 100).toFixed(2).replace('.', ',') : ''}" placeholder="Ex.: 20,00"></label>
+        <label class="field"><span>Máximo de inscrições</span><input type="number" min="0" data-k="max_envios" value="${r && r.max_envios ? r.max_envios : ''}" placeholder="Sem limite"></label>
       </div>
       <div class="checks"><label><input type="checkbox" data-k2="data_por_arquivo"${r && r.data_por_arquivo ? ' checked' : ''}> Pedir a data de cada arquivo</label><label><input type="checkbox" data-k2="ativo"${!r || r.ativo ? ' checked' : ''}> Aparece para as unidades</label></div>
       <div class="row-btns"><button class="btn btn-wood btn-sm" data-r="salvar">Salvar</button>${r ? '' : '<button class="btn btn-soft btn-sm" data-r="cancelar">Cancelar</button>'}</div></div>`;
@@ -179,7 +182,7 @@
     const g = (k) => box.querySelector(`[data-k="${k}"]`).value;
     const body = {
       id: box.dataset.id ? Number(box.dataset.id) : undefined, titulo: g('titulo'), descricao: g('descricao'), pontos: Number(g('pontos')), prazo: g('prazo'),
-      qtd_arquivos: Number(g('qtd_arquivos')), modo: g('modo'), campo_texto: g('campo_texto'),
+      qtd_arquivos: Number(g('qtd_arquivos')), modo: g('modo'), campo_texto: g('campo_texto'), pix_chave: g('pix_chave'), valor: g('valor'), max_envios: g('max_envios'),
       aceita: [...box.querySelectorAll('[data-a]')].filter((c) => c.checked).map((c) => c.dataset.a),
       data_por_arquivo: box.querySelector('[data-k2="data_por_arquivo"]').checked, ativo: box.querySelector('[data-k2="ativo"]').checked,
     };

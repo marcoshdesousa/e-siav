@@ -36,6 +36,10 @@ run(`CREATE TABLE IF NOT EXISTS dp_subs (
   enviado_em TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')), avaliado_em TEXT
 )`);
 run('CREATE INDEX IF NOT EXISTS idx_dp_subs_unit ON dp_subs(unit_id, req_id)');
+// Inscrição paga no Pix (chave e valor aparecem para a unidade) e limite de inscrições por unidade.
+for (const [col, def] of [['pix_chave', 'TEXT'], ['valor_centavos', 'INTEGER'], ['max_envios', 'INTEGER']]) {
+  if (!all('PRAGMA table_info(dp_reqs)').some((c) => c.name === col)) run(`ALTER TABLE dp_reqs ADD COLUMN ${col} ${def}`);
+}
 // Senha da unidade: 4 números sorteados pelo sistema, sem repetir entre as unidades (a organização vê).
 if (!all('PRAGMA table_info(dp_units)').some((c) => c.name === 'senha')) run('ALTER TABLE dp_units ADD COLUMN senha TEXT');
 run(`CREATE TABLE IF NOT EXISTS dp_settings (key TEXT PRIMARY KEY, value TEXT)`);
@@ -59,6 +63,18 @@ if (!get('SELECT 1 FROM dp_reqs LIMIT 1')) {
     ['2 vídeos no perfil para atrair pessoas', 'Dois vídeos no perfil da unidade ou do clube para atrair pessoas. Os 500 pontos valem pelos 2 juntos.', 500, '2027-03-15', 'unico', 2, 'video,link', null, 0],
     ['2 reuniões de alinhamento sobre o Distripori', 'Duas reuniões de alinhamento sobre o Distripori. Envie 1 foto de cada reunião, com a data de cada uma. Os 500 pontos valem pelas 2 juntas.', 500, '2027-03-15', 'unico', 2, 'foto', null, 1],
   ].forEach((r, i) => run(`INSERT INTO dp_reqs (ordem, titulo, descricao, pontos, prazo, modo, qtd_arquivos, aceita, campo_texto, data_por_arquivo) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, i + 1, ...r));
+}
+
+// Cursos (pedido da organização): R$ 20 por inscrição no Pix, nome do participante e comprovante.
+// O de Conselheiros vale até 2 inscrições por unidade (1.000 pontos cada).
+if (!get(`SELECT 1 FROM dp_settings WHERE key = 'cursos-pix-v1'`)) {
+  const PIX = 'acoliabrasil@gmail.com';
+  const desc = (extra) => `Inscrição: R$ 20,00 por participante. Pague no Pix, escreva o nome do participante e anexe o comprovante de pagamento (foto ou PDF). ${extra}`;
+  for (const [nome, extra, max] of [['Curso de Capitães', 'Cada inscrição vale 1.000 pontos.', null], ['Curso de Secretários de Unidade', 'Cada inscrição vale 1.000 pontos.', null],
+    ['Curso de Conselheiros', 'Até 2 conselheiros por unidade: cada um vale 1.000 pontos (com 2, são 2.000).', 2]]) {
+    run(`UPDATE dp_reqs SET descricao = ?, pix_chave = ?, valor_centavos = 2000, max_envios = ? WHERE titulo = ? AND modo = 'multiplo'`, desc(extra), PIX, max, nome);
+  }
+  run(`INSERT INTO dp_settings (key, value) VALUES ('cursos-pix-v1', '1')`);
 }
 
 // ---------- Ajudantes ----------
@@ -225,7 +241,7 @@ router.post('/distripori/envio/:reqId', unitAuth, upload.any(), wrap((req) => {
       return { tipo: kind, arquivo: path.basename(f.filename), nome: String(f.originalname || '').slice(0, 120), tamanho: f.size, data };
     });
     const membro = r.modo === 'multiplo' ? clean(b.membro, 80) : null;
-    if (r.modo === 'multiplo' && membro.length < 3) fail('Escreva o nome do membro inscrito.');
+    if (r.modo === 'multiplo' && membro.length < 3) fail('Escreva o nome do participante.');
     const texto = r.campo_texto ? clean(b.texto, 120) : null;
     if (r.campo_texto && texto.length < 2) fail(`Preencha: ${r.campo_texto}.`);
     const replaceId = Number(b.substitui) || null;
@@ -234,6 +250,10 @@ router.post('/distripori/envio/:reqId', unitAuth, upload.any(), wrap((req) => {
       old = get('SELECT * FROM dp_subs WHERE id = ? AND unit_id = ? AND req_id = ?', replaceId, req.unit.id, r.id);
       // Enquanto não foi avaliado (Enviado) a unidade pode trocar; recusado, reenvia. Aprovado não muda.
       if (!old || old.status === 'aprovado') fail('Este envio já foi aprovado e não pode ser alterado.', 409);
+    } else if (r.modo === 'multiplo' && r.max_envios) {
+      // Limite de inscrições (as recusadas não contam: são reenviadas no lugar).
+      const n = get(`SELECT COUNT(*) n FROM dp_subs WHERE unit_id = ? AND req_id = ? AND status <> 'recusado'`, req.unit.id, r.id).n;
+      if (n >= r.max_envios) fail(`Este requisito aceita até ${r.max_envios} inscrições por unidade.`, 409);
     } else if (r.modo === 'unico') {
       const cur = get('SELECT * FROM dp_subs WHERE unit_id = ? AND req_id = ?', req.unit.id, r.id);
       if (cur && cur.status === 'aprovado') fail('Este requisito já foi aprovado.', 409);
@@ -322,14 +342,18 @@ router.post('/distripori/admin/requisito', adminAuth, wrap((req) => {
   if (!(qtd >= 1 && qtd <= 5)) fail('Quantidade de arquivos: de 1 a 5.');
   const aceita = (Array.isArray(b.aceita) ? b.aceita : []).filter((k) => KINDS.includes(k));
   if (!aceita.length) fail('Escolha o tipo de envio aceito.');
-  const vals = [titulo, String(b.descricao || '').trim().slice(0, 1000), pontos, b.prazo, modo, qtd, aceita.join(','), clean(b.campo_texto, 60) || null, b.data_por_arquivo ? 1 : 0, b.ativo === false ? 0 : 1];
+  const valor = String(b.valor ?? '').trim() === '' ? null : Math.round(Number(String(b.valor).replace(',', '.')) * 100);
+  if (valor != null && !(valor >= 0 && valor <= 1e7)) fail('Valor inválido.');
+  const max = Math.trunc(Number(b.max_envios)) || null;
+  const vals = [titulo, String(b.descricao || '').trim().slice(0, 1000), pontos, b.prazo, modo, qtd, aceita.join(','), clean(b.campo_texto, 60) || null, b.data_por_arquivo ? 1 : 0, b.ativo === false ? 0 : 1,
+    clean(b.pix_chave, 120) || null, valor, modo === 'multiplo' && max > 0 ? max : null];
   if (b.id) {
     if (!get('SELECT 1 FROM dp_reqs WHERE id = ?', Number(b.id))) fail('Requisito não encontrado.', 404);
-    run('UPDATE dp_reqs SET titulo = ?, descricao = ?, pontos = ?, prazo = ?, modo = ?, qtd_arquivos = ?, aceita = ?, campo_texto = ?, data_por_arquivo = ?, ativo = ? WHERE id = ?', ...vals, Number(b.id));
+    run('UPDATE dp_reqs SET titulo = ?, descricao = ?, pontos = ?, prazo = ?, modo = ?, qtd_arquivos = ?, aceita = ?, campo_texto = ?, data_por_arquivo = ?, ativo = ?, pix_chave = ?, valor_centavos = ?, max_envios = ? WHERE id = ?', ...vals, Number(b.id));
     return { id: Number(b.id) };
   }
   const ordem = (get('SELECT MAX(ordem) m FROM dp_reqs').m || 0) + 1;
-  return { id: Number(run('INSERT INTO dp_reqs (titulo, descricao, pontos, prazo, modo, qtd_arquivos, aceita, campo_texto, data_por_arquivo, ativo, ordem) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', ...vals, ordem).lastInsertRowid) };
+  return { id: Number(run('INSERT INTO dp_reqs (titulo, descricao, pontos, prazo, modo, qtd_arquivos, aceita, campo_texto, data_por_arquivo, ativo, pix_chave, valor_centavos, max_envios, ordem) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', ...vals, ordem).lastInsertRowid) };
 }));
 
 /** Lista de clubes: [{ id?, nome, ativo }] na ordem da tela. */
