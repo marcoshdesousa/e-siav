@@ -76,25 +76,26 @@
     const extra = r.modo === 'multiplo' && r.envios.length ? ` · ${r.envios.length} ${r.envios.length === 1 ? 'inscrição' : 'inscrições'}` : '';
     const usados = r.envios.filter((x) => x.status !== 'recusado').length;
     const cheio = r.modo === 'multiplo' && r.max_envios && usados >= r.max_envios;
-    let body = `<p>${esc(r.descricao)}</p><div class="req-meta" style="margin-bottom:8px"><span class="chip">${accepts(r)}</span><span class="chip">${files}</span>${r.max_envios ? `<span class="chip">Até ${r.max_envios} inscrições</span>` : ''}</div>${pixBox(r)}`;
+    let body = `<p>${esc(r.descricao)}</p><div class="req-meta" style="margin-bottom:8px"><span class="chip">${accepts(r)}</span><span class="chip">${files}</span>${r.max_envios ? `<span class="chip">${r.max_envios === 1 ? '1 por unidade' : `Até ${r.max_envios} por unidade`}</span>` : ''}</div>`;
     if (r.modo === 'multiplo') {
-      body += r.envios.length ? `<div class="hint" style="margin-bottom:4px"><b>${ok}</b> aprovada(s) = <b>${fmtPts(ok * r.pontos)} pts</b></div>` + r.envios.map((x) => `
+      const valem = r.envios.filter((x) => x.status === 'aprovado' || (r.conta_ao_enviar && x.status === 'enviado')).length;
+      body += r.envios.length ? `<div class="hint" style="margin-bottom:4px">${r.conta_ao_enviar ? `<b>${valem}</b> inscrito(s) = <b>${fmtPts(valem * r.pontos)} pts</b>` : `<b>${ok}</b> aprovada(s) = <b>${fmtPts(ok * r.pontos)} pts</b>`}</div>` + r.envios.map((x) => `
         <div class="entry"><div><b>${esc(x.membro)}</b><small>Enviado em ${brDateTime(x.enviado_em)}</small>${x.status === 'recusado' ? `<div class="motivo">Recusado: ${esc(x.motivo)}</div>` : ''}</div>
-          <div style="text-align:right"><span class="st ${x.status}">${ST[x.status]}</span>${x.status !== 'aprovado' && !r.encerrado ? `<br><button class="btn btn-soft btn-sm" style="margin-top:6px" data-send="${r.id}" data-sub="${x.id}">${x.status === 'recusado' ? 'Reenviar' : 'Alterar'}</button>` : ''}</div></div>`).join('') : '';
+          <div style="text-align:right"><span class="st ${x.status}">${x.status === 'enviado' && r.conta_ao_enviar ? 'Inscrito' : ST[x.status]}</span>${x.status !== 'aprovado' && !r.encerrado ? `<br><button class="btn btn-soft btn-sm" style="margin-top:6px" data-send="${r.id}" data-sub="${x.id}">${x.status === 'recusado' ? 'Reenviar' : 'Alterar'}</button>` : ''}</div></div>`).join('') : '';
     } else if (one) {
       if (one.status === 'enviado' && !r.encerrado) body += '<div class="hint" style="margin-bottom:4px">Aguardando a avaliação da organização. Até lá, dá para alterar o envio.</div>';
       body += `<div class="hint">Enviado em ${brDateTime(one.enviado_em)}${one.texto ? ` · ${esc(one.texto)}` : ''}</div>`;
       if (one.status === 'recusado') body += `<div class="motivo">Recusado: ${esc(one.motivo)}</div>`;
     }
     const btn = r.encerrado ? '<button class="btn btn-soft btn-block" disabled>Prazo encerrado</button>'
-      : r.modo === 'multiplo' ? (cheio ? `<p class="hint" style="text-align:center;margin-top:10px"><b>${usados} de ${r.max_envios}</b> inscrições enviadas (o máximo).</p>` : `<button class="btn btn-main btn-block" data-send="${r.id}">+ Enviar inscrição${r.max_envios ? ` (${usados} de ${r.max_envios})` : ''}</button>`)
+      : r.modo === 'multiplo' ? (cheio ? `<p class="hint" style="text-align:center;margin-top:10px">${r.max_envios === 1 ? 'Inscrição feita (1 por unidade).' : `<b>${usados} de ${r.max_envios}</b> inscrições feitas (o máximo).`}</p>` : `<button class="btn btn-main btn-block" data-send="${r.id}">${r.pix_chave ? 'Inscrever membro' : '+ Enviar inscrição'}${r.max_envios > 1 ? ` (${usados} de ${r.max_envios})` : ''}</button>`)
         : canSend ? `<button class="btn btn-main btn-block" data-send="${r.id}" ${one ? `data-sub="${one.id}"` : ''}>${!one ? 'Enviar requisito' : one.status === 'recusado' ? 'Reenviar requisito' : 'Alterar envio'}</button>` : '';
     const isOpen = open.has(r.id);
     return `<div class="req${r.encerrado && st !== 'aprovado' ? ' locked' : ''}${isOpen ? ' open' : ''}" data-req="${r.id}">
       <button type="button" class="req-head" data-toggle="${r.id}" aria-expanded="${isOpen}">
         <span class="req-num">${n}</span>
         <span class="req-main"><b>${esc(r.titulo)}</b><small><span class="pts">${fmtPts(r.pontos)} pts${r.modo === 'multiplo' ? '/inscrição' : ''}</span> · até ${br(r.prazo).slice(0, 5)}${extra}</small></span>
-        <span class="st ${st}">${ST[st]}</span>
+        <span class="st ${st}">${st === 'enviado' && r.conta_ao_enviar ? 'Inscrito' : ST[st]}</span>
       </button>
       ${isOpen ? `<div class="req-body">${body}${btn}</div>` : ''}</div>`;
   }
@@ -125,14 +126,22 @@
   function openSend(reqId, subId) {
     const r = me.requisitos.find((x) => x.id === reqId);
     cur = { r, sub: subId, slots: Array.from({ length: r.qtd_arquivos }, () => ({ kind: null, file: null, url: '', data: '' })), busy: false };
-    $('m-title').textContent = r.titulo;
-    $('m-desc').textContent = r.descricao;
-    $('m-fields').innerHTML = pixBox(r) + (r.modo === 'multiplo' ? '<label class="field"><span>Nome do participante</span><input id="m-member" maxlength="80" placeholder="Nome e sobrenome"></label>' : '')
+    const insc = !!r.pix_chave;
+    $('m-send').classList.toggle('page', insc);
+    $('m-close').textContent = insc ? '←' : '×';
+    $('m-close').setAttribute('aria-label', insc ? 'Voltar' : 'Fechar');
+    $('m-title').textContent = insc ? 'Inscrever membro' : r.titulo;
+    $('m-desc').innerHTML = insc ? `<b style="color:var(--rust)">${esc(r.titulo)}</b> · ${fmtPts(r.pontos)} pontos por inscrição` : esc(r.descricao);
+    $('m-fields').innerHTML = (insc ? `<div class="step"><span>1</span><b>Pague a inscrição no Pix</b></div>${pixBox(r)}<div class="step"><span>2</span><b>Escreva o nome do participante</b></div>` : '')
+      + (r.modo === 'multiplo' ? `<label class="field"${insc ? ' style="margin-top:8px"' : ''}>${insc ? '' : '<span>Nome do participante</span>'}<input id="m-member" maxlength="80" placeholder="Nome e sobrenome do participante" aria-label="Nome do participante"></label>` : '')
+      + (insc ? '<div class="step"><span>3</span><b>Anexe o comprovante de pagamento</b></div>' : '')
       + (r.campo_texto ? `<label class="field"><span>${esc(r.campo_texto)}</span><input id="m-text" maxlength="120" placeholder="${/@/.test(r.campo_texto) ? '@suaunidade' : ''}"></label>` : '');
     $('m-pts').textContent = `${fmtPts(r.pontos)} pts`;
     ['m-bar', 'm-barlbl', 'm-err'].forEach((id) => $(id).classList.add('hidden'));
     drawSlots();
     $('m-send').classList.remove('hidden');
+    $('m-send-btn').textContent = insc ? 'Concluir inscrição' : 'Enviar requisito';
+    if (insc) { window.scrollTo(0, 0); $('m-send').scrollTop = 0; history.pushState({ insc: true }, ''); }
   }
   const fileKinds = () => cur.r.aceita.filter((k) => k !== 'link');
   const ACCEPT = { foto: 'image/jpeg,image/png,image/webp', video: 'video/mp4,video/quicktime,video/*', pdf: 'application/pdf' };
@@ -183,7 +192,10 @@
     const inp = $('m-slots').querySelector(`[data-url="${b.dataset.link}"]`); if (inp) inp.focus();
   });
   $('m-fields').addEventListener('input', () => cur && check());
-  $('m-close').addEventListener('click', () => { if (!cur.busy) $('m-send').classList.add('hidden'); });
+  const closeSend = () => { if (!cur.busy) $('m-send').classList.add('hidden'); };
+  $('m-close').addEventListener('click', () => { if ($('m-send').classList.contains('page') && history.state && history.state.insc) history.back(); else closeSend(); });
+  // Botão "voltar" do celular fecha a página de inscrição.
+  window.addEventListener('popstate', () => { if (!$('m-send').classList.contains('hidden')) closeSend(); });
   $('m-send-btn').addEventListener('click', async () => {
     const fd = new FormData();
     const itens = cur.slots.map((s, i) => {
@@ -201,8 +213,10 @@
     const bar = $('m-bar').firstElementChild;
     try {
       await upload(`/envio/${cur.r.id}`, fd, token, (p) => { bar.style.width = `${Math.round(p * 100)}%`; $('m-barlbl').textContent = p < 1 ? `Enviando... ${Math.round(p * 100)}%` : 'Quase lá...'; });
+      const wasInsc = !!cur.r.pix_chave;
       $('m-send').classList.add('hidden');
-      toast('Requisito enviado! Agora é só aguardar a avaliação da organização.');
+      if (wasInsc && history.state && history.state.insc) history.back();
+      toast(wasInsc ? `Inscrição feita! +${fmtPts(cur.r.pontos)} pontos para a unidade.` : 'Requisito enviado! Agora é só aguardar a avaliação da organização.');
       await loadMe();
     } catch (e) {
       err('m-err', e.message);

@@ -138,3 +138,11 @@ main { flex: 1; }
 #m-fields .pix { margin-top: 12px; }
 @media (max-width: 480px) { .pix { grid-template-columns: 1fr; } .pix-val { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; } .pix-val b { font-size: 24px; } }
 .pix-key b { word-break: normal; overflow-wrap: anywhere; }
+/* Página de inscrição (abre por cima, como uma página) */
+.modal.page { align-items: stretch; background: var(--cream); }
+.modal.page .modal-box { max-width: 620px; max-height: none; height: 100%; border-radius: 0; padding-top: 18px; }
+.modal.page .modal-head { flex-direction: row-reverse; justify-content: flex-end; gap: 10px; }
+.modal.page .modal-head h2 { font-size: 26px; }
+.step { display: flex; align-items: center; gap: 10px; margin-top: 16px; color: var(--wood); }
+.step span { width: 28px; height: 28px; flex: none; border-radius: 50%; display: grid; place-items: center; background: var(--orange); color: var(--wood); font: 400 15px var(--title); }
+.step b { font: 400 17px var(--title); }

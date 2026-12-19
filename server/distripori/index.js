@@ -37,7 +37,8 @@ run(`CREATE TABLE IF NOT EXISTS dp_subs (
 )`);
 run('CREATE INDEX IF NOT EXISTS idx_dp_subs_unit ON dp_subs(unit_id, req_id)');
 // Inscrição paga no Pix (chave e valor aparecem para a unidade) e limite de inscrições por unidade.
-for (const [col, def] of [['pix_chave', 'TEXT'], ['valor_centavos', 'INTEGER'], ['max_envios', 'INTEGER']]) {
+// conta_ao_enviar: os pontos entram já na inscrição (a organização confere e, se recusar, saem).
+for (const [col, def] of [['pix_chave', 'TEXT'], ['valor_centavos', 'INTEGER'], ['max_envios', 'INTEGER'], ['conta_ao_enviar', 'INTEGER NOT NULL DEFAULT 0']]) {
   if (!all('PRAGMA table_info(dp_reqs)').some((c) => c.name === col)) run(`ALTER TABLE dp_reqs ADD COLUMN ${col} ${def}`);
 }
 // Senha da unidade: 4 números sorteados pelo sistema, sem repetir entre as unidades (a organização vê).
@@ -76,6 +77,18 @@ if (!get(`SELECT 1 FROM dp_settings WHERE key = 'cursos-pix-v1'`)) {
   }
   run(`INSERT INTO dp_settings (key, value) VALUES ('cursos-pix-v1', '1')`);
 }
+// Cursos v2: 1 capitão e 1 secretário por unidade, até 3 conselheiros; inscreveu, já pontua.
+if (!get(`SELECT 1 FROM dp_settings WHERE key = 'cursos-pix-v2'`)) {
+  const desc = (extra) => `Toque em "Inscrever membro", pague R$ 20,00 no Pix, escreva o nome do participante e anexe o comprovante de pagamento. ${extra} Os pontos entram na hora; a organização confere depois.`;
+  for (const [nome, extra, max] of [['Curso de Capitães', '1 capitão por unidade: 1.000 pontos.', 1], ['Curso de Secretários de Unidade', '1 secretário por unidade: 1.000 pontos.', 1],
+    ['Curso de Conselheiros', 'Até 3 conselheiros por unidade: cada um vale 1.000 pontos.', 3]]) {
+    run(`UPDATE dp_reqs SET descricao = ?, max_envios = ?, conta_ao_enviar = 1 WHERE titulo = ? AND modo = 'multiplo'`, desc(extra), max, nome);
+    // Inscrições que já estavam esperando passam a contar.
+    run(`UPDATE dp_subs SET pontos = (SELECT pontos FROM dp_reqs WHERE id = dp_subs.req_id) WHERE status = 'enviado' AND pontos IS NULL
+      AND req_id IN (SELECT id FROM dp_reqs WHERE titulo = ? AND modo = 'multiplo')`, nome);
+  }
+  run(`INSERT INTO dp_settings (key, value) VALUES ('cursos-pix-v2', '1')`);
+}
 
 // ---------- Ajudantes ----------
 /** 4 números que nenhuma outra unidade usa. */
@@ -96,10 +109,12 @@ const closed = (r, now = Date.now()) => now > deadlineMs(r.prazo);
 const reqOut = (r) => ({ ...r, aceita: r.aceita.split(',').filter(Boolean), ativo: !!r.ativo, data_por_arquivo: !!r.data_por_arquivo, encerrado: closed(r) });
 const subOut = (s) => ({ ...s, itens: JSON.parse(s.itens || '[]') });
 
-const pointsOf = (unitId) => get(`SELECT COALESCE(SUM(pontos), 0) n FROM dp_subs WHERE unit_id = ? AND status = 'aprovado'`, unitId).n;
+/** Pontos que valem: aprovados e as inscrições que contam ao enviar (enquanto não forem recusadas). */
+const COUNTS = `status <> 'recusado' AND pontos IS NOT NULL`;
+const pointsOf = (unitId) => get(`SELECT COALESCE(SUM(pontos), 0) n FROM dp_subs WHERE unit_id = ? AND ${COUNTS}`, unitId).n;
 function ranking() {
   return all(`SELECT u.id, u.nome, c.nome AS clube, u.senha, u.conselheiro, u.whatsapp,
-      COALESCE((SELECT SUM(s.pontos) FROM dp_subs s WHERE s.unit_id = u.id AND s.status = 'aprovado'), 0) AS pontos,
+      COALESCE((SELECT SUM(s.pontos) FROM dp_subs s WHERE s.unit_id = u.id AND s.status <> 'recusado' AND s.pontos IS NOT NULL), 0) AS pontos,
       (SELECT COUNT(*) FROM dp_subs s WHERE s.unit_id = u.id AND s.status = 'aprovado') AS aprovados,
       (SELECT COUNT(*) FROM dp_subs s WHERE s.unit_id = u.id AND s.status = 'enviado') AS aguardando
     FROM dp_units u JOIN dp_clubs c ON c.id = u.club_id ORDER BY pontos DESC, u.nome`)
@@ -261,7 +276,7 @@ router.post('/distripori/envio/:reqId', unitAuth, upload.any(), wrap((req) => {
     }
     const id = tx(() => {
       if (old) run('DELETE FROM dp_subs WHERE id = ?', old.id);
-      return Number(run('INSERT INTO dp_subs (unit_id, req_id, membro, texto, itens) VALUES (?, ?, ?, ?, ?)', req.unit.id, r.id, membro, texto, JSON.stringify(itens)).lastInsertRowid);
+      return Number(run('INSERT INTO dp_subs (unit_id, req_id, membro, texto, itens, pontos) VALUES (?, ?, ?, ?, ?, ?)', req.unit.id, r.id, membro, texto, JSON.stringify(itens), r.conta_ao_enviar ? r.pontos : null).lastInsertRowid);
     });
     if (old) dropFiles(JSON.parse(old.itens || '[]'));
     // Arquivos que vieram a mais (não usados) não ficam guardados.
@@ -316,7 +331,7 @@ router.get('/distripori/admin/painel', adminAuth, wrap(() => {
 }));
 
 router.post('/distripori/admin/envio/:id', adminAuth, wrap((req) => {
-  const s = get('SELECT s.*, r.pontos AS rp FROM dp_subs s JOIN dp_reqs r ON r.id = s.req_id WHERE s.id = ?', Number(req.params.id));
+  const s = get('SELECT s.*, r.pontos AS rp, r.conta_ao_enviar AS conta FROM dp_subs s JOIN dp_reqs r ON r.id = s.req_id WHERE s.id = ?', Number(req.params.id));
   if (!s) fail('Envio não encontrado.', 404);
   const now = new Date().toISOString();
   if (req.body.acao === 'aprovar') run(`UPDATE dp_subs SET status = 'aprovado', pontos = ?, motivo = NULL, avaliado_em = ? WHERE id = ?`, s.rp, now, s.id);
@@ -324,7 +339,7 @@ router.post('/distripori/admin/envio/:id', adminAuth, wrap((req) => {
     const motivo = clean(req.body.motivo, 300);
     if (motivo.length < 3) fail('Escreva o motivo da recusa (a unidade vai ver).');
     run(`UPDATE dp_subs SET status = 'recusado', pontos = NULL, motivo = ?, avaliado_em = ? WHERE id = ?`, motivo, now, s.id);
-  } else if (req.body.acao === 'reabrir') run(`UPDATE dp_subs SET status = 'enviado', pontos = NULL, motivo = NULL, avaliado_em = NULL WHERE id = ?`, s.id);
+  } else if (req.body.acao === 'reabrir') run(`UPDATE dp_subs SET status = 'enviado', pontos = ?, motivo = NULL, avaliado_em = NULL WHERE id = ?`, s.conta ? s.rp : null, s.id);
   else fail('Ação inválida.');
   return { ok: true };
 }));
@@ -346,14 +361,14 @@ router.post('/distripori/admin/requisito', adminAuth, wrap((req) => {
   if (valor != null && !(valor >= 0 && valor <= 1e7)) fail('Valor inválido.');
   const max = Math.trunc(Number(b.max_envios)) || null;
   const vals = [titulo, String(b.descricao || '').trim().slice(0, 1000), pontos, b.prazo, modo, qtd, aceita.join(','), clean(b.campo_texto, 60) || null, b.data_por_arquivo ? 1 : 0, b.ativo === false ? 0 : 1,
-    clean(b.pix_chave, 120) || null, valor, modo === 'multiplo' && max > 0 ? max : null];
+    clean(b.pix_chave, 120) || null, valor, modo === 'multiplo' && max > 0 ? max : null, b.conta_ao_enviar ? 1 : 0];
   if (b.id) {
     if (!get('SELECT 1 FROM dp_reqs WHERE id = ?', Number(b.id))) fail('Requisito não encontrado.', 404);
-    run('UPDATE dp_reqs SET titulo = ?, descricao = ?, pontos = ?, prazo = ?, modo = ?, qtd_arquivos = ?, aceita = ?, campo_texto = ?, data_por_arquivo = ?, ativo = ?, pix_chave = ?, valor_centavos = ?, max_envios = ? WHERE id = ?', ...vals, Number(b.id));
+    run('UPDATE dp_reqs SET titulo = ?, descricao = ?, pontos = ?, prazo = ?, modo = ?, qtd_arquivos = ?, aceita = ?, campo_texto = ?, data_por_arquivo = ?, ativo = ?, pix_chave = ?, valor_centavos = ?, max_envios = ?, conta_ao_enviar = ? WHERE id = ?', ...vals, Number(b.id));
     return { id: Number(b.id) };
   }
   const ordem = (get('SELECT MAX(ordem) m FROM dp_reqs').m || 0) + 1;
-  return { id: Number(run('INSERT INTO dp_reqs (titulo, descricao, pontos, prazo, modo, qtd_arquivos, aceita, campo_texto, data_por_arquivo, ativo, pix_chave, valor_centavos, max_envios, ordem) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', ...vals, ordem).lastInsertRowid) };
+  return { id: Number(run('INSERT INTO dp_reqs (titulo, descricao, pontos, prazo, modo, qtd_arquivos, aceita, campo_texto, data_por_arquivo, ativo, pix_chave, valor_centavos, max_envios, conta_ao_enviar, ordem) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', ...vals, ordem).lastInsertRowid) };
 }));
 
 /** Lista de clubes: [{ id?, nome, ativo }] na ordem da tela. */

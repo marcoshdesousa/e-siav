@@ -65,7 +65,7 @@
       <div class="sub" data-id="${s.id}">
         <div class="sub-head"><div><b>${esc(s.requisito)}</b><div class="hint">${esc(s.unidade)} · ${esc(s.clube)} · enviado em ${brDateTime(s.enviado_em)}</div>
           ${s.membro ? `<div><b style="font:inherit">Participante:</b> ${esc(s.membro)}</div>` : ''}${s.texto ? `<div><b style="font:inherit">Informado:</b> ${esc(s.texto)}</div>` : ''}</div>
-          <div><span class="st ${s.status}">${ST[s.status]}</span>${s.status === 'aprovado' ? ` <span class="chip pts">+${fmtPts(s.pontos)} pts</span>` : ''}</div></div>
+          <div><span class="st ${s.status}">${ST[s.status]}</span>${s.status === 'aprovado' ? ` <span class="chip pts">+${fmtPts(s.pontos)} pts</span>` : s.status === 'enviado' && s.pontos ? ` <span class="chip pts">+${fmtPts(s.pontos)} pts (já contando)</span>` : ''}</div></div>
         ${s.status === 'recusado' ? `<div class="motivo">Motivo: ${esc(s.motivo)}</div>` : ''}
         ${media(s)}
         <div class="sub-actions">${s.status === 'enviado'
@@ -116,7 +116,7 @@
     a.href = URL.createObjectURL(blob); a.download = `${name}-${new Date().toISOString().slice(0, 10)}.csv`; a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   }
-  $('csv-rank').addEventListener('click', () => csv('distripori-ranking', ['Posição', 'Unidade', 'Clube', 'Pontos aprovados', 'Envios aprovados', 'Aguardando'],
+  $('csv-rank').addEventListener('click', () => csv('distripori-ranking', ['Posição', 'Unidade', 'Clube', 'Pontos', 'Envios aprovados', 'Aguardando'],
     D.unidades.map((u) => [u.posicao, u.nome, u.clube, u.pontos, u.aprovados, u.aguardando])));
   $('csv-envios').addEventListener('click', () => csv('distripori-envios', ['Enviado em', 'Unidade', 'Clube', 'Requisito', 'Participante', 'Informado', 'Status', 'Pontos', 'Motivo', 'Arquivos/links'],
     filtered().map((s) => [brDateTime(s.enviado_em), s.unidade, s.clube, s.requisito, s.membro || '', s.texto || '', ST[s.status], s.pontos ?? '', s.motivo || '',
@@ -169,7 +169,7 @@
         <label class="field"><span>Valor da inscrição (R$)</span><input data-k="valor" inputmode="decimal" value="${r && r.valor_centavos != null ? (r.valor_centavos / 100).toFixed(2).replace('.', ',') : ''}" placeholder="Ex.: 20,00"></label>
         <label class="field"><span>Máximo de inscrições</span><input type="number" min="0" data-k="max_envios" value="${r && r.max_envios ? r.max_envios : ''}" placeholder="Sem limite"></label>
       </div>
-      <div class="checks"><label><input type="checkbox" data-k2="data_por_arquivo"${r && r.data_por_arquivo ? ' checked' : ''}> Pedir a data de cada arquivo</label><label><input type="checkbox" data-k2="ativo"${!r || r.ativo ? ' checked' : ''}> Aparece para as unidades</label></div>
+      <div class="checks"><label><input type="checkbox" data-k2="data_por_arquivo"${r && r.data_por_arquivo ? ' checked' : ''}> Pedir a data de cada arquivo</label><label><input type="checkbox" data-k2="ativo"${!r || r.ativo ? ' checked' : ''}> Aparece para as unidades</label><label><input type="checkbox" data-k2="conta_ao_enviar"${r && r.conta_ao_enviar ? ' checked' : ''}> Pontos contam ao enviar (sem esperar aprovar)</label></div>
       <div class="row-btns"><button class="btn btn-wood btn-sm" data-r="salvar">Salvar</button>${r ? '' : '<button class="btn btn-soft btn-sm" data-r="cancelar">Cancelar</button>'}</div></div>`;
   }
   function renderReqs() { $('requisitos').innerHTML = D.requisitos.map((r, i) => reqForm(r).replace('<label class="field"><span>Nome do requisito', `<b style="font:400 18px var(--title);color:var(--rust)">Requisito ${i + 1}${r.ativo ? '' : ' · escondido'}</b><label class="field"><span>Nome do requisito`)).join(''); }
@@ -184,7 +184,7 @@
       id: box.dataset.id ? Number(box.dataset.id) : undefined, titulo: g('titulo'), descricao: g('descricao'), pontos: Number(g('pontos')), prazo: g('prazo'),
       qtd_arquivos: Number(g('qtd_arquivos')), modo: g('modo'), campo_texto: g('campo_texto'), pix_chave: g('pix_chave'), valor: g('valor'), max_envios: g('max_envios'),
       aceita: [...box.querySelectorAll('[data-a]')].filter((c) => c.checked).map((c) => c.dataset.a),
-      data_por_arquivo: box.querySelector('[data-k2="data_por_arquivo"]').checked, ativo: box.querySelector('[data-k2="ativo"]').checked,
+      data_por_arquivo: box.querySelector('[data-k2="data_por_arquivo"]').checked, ativo: box.querySelector('[data-k2="ativo"]').checked, conta_ao_enviar: box.querySelector('[data-k2="conta_ao_enviar"]').checked,
     };
     try { await call('/admin/requisito', { method: 'POST', body }); toast('Requisito salvo.'); load(); } catch (er) { toast(er.message, true); }
   });
