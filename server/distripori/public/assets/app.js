@@ -100,7 +100,7 @@
   function render() {
     $('who').innerHTML = `${esc(me.unidade.nome)} · ${esc(me.unidade.clube)}`;
     $('who').classList.remove('hidden');
-    $('pts').textContent = fmtPts(me.pontos);
+    window.DP.countTo($('pts'), me.pontos, fmtPts);
     $('reqs').innerHTML = me.requisitos.map((r, i) => card(r, i + 1)).join('');
   }
   async function loadMe() {

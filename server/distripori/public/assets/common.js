@@ -53,3 +53,48 @@ window.DP = (function () {
   const accepts = (r) => r.aceita.map((k) => KIND[k]).join(' ou ');
   return { api, upload, toast, br, brDateTime, fmtPts, esc, compress, KIND, accepts };
 })();
+
+// Brasas subindo no fundo (leve: pausa com a aba escondida e respeita "reduzir movimento").
+(function embers() {
+  const c = document.getElementById('embers');
+  if (!c || !c.getContext || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const g = c.getContext('2d');
+  let w = 0; let h = 0; let parts = [];
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const make = (y) => ({ x: Math.random() * w, y: y ?? h + Math.random() * h * 0.3, r: 0.6 + Math.random() * 2.2, v: 0.25 + Math.random() * 0.8,
+    sway: Math.random() * Math.PI * 2, hue: 25 + Math.random() * 25, a: 0.25 + Math.random() * 0.55 });
+  function size() {
+    w = window.innerWidth; h = window.innerHeight;
+    c.width = w * dpr; c.height = h * dpr; c.style.width = w + 'px'; c.style.height = h + 'px';
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const n = Math.round(Math.min(60, (w * h) / 22000));
+    parts = Array.from({ length: n }, () => make(Math.random() * h));
+  }
+  function frame() {
+    if (!document.hidden) {
+      g.clearRect(0, 0, w, h);
+      for (const p of parts) {
+        p.y -= p.v; p.sway += 0.02; p.x += Math.sin(p.sway) * 0.35;
+        const flick = p.a * (0.7 + Math.random() * 0.3) * Math.min(1, p.y / (h * 0.35));
+        if (p.y < -10) Object.assign(p, make());
+        g.beginPath();
+        g.fillStyle = `hsla(${p.hue}, 100%, 60%, ${Math.max(0, flick)})`;
+        g.shadowColor = `hsla(${p.hue}, 100%, 55%, .9)`; g.shadowBlur = 8;
+        g.arc(p.x, p.y, p.r, 0, Math.PI * 2); g.fill();
+      }
+    }
+    requestAnimationFrame(frame);
+  }
+  window.addEventListener('resize', size);
+  size(); requestAnimationFrame(frame);
+})();
+
+/** Número que conta até o valor (pontos). */
+window.DP.countTo = function countTo(el, to, fmt) {
+  const from = Number(el.dataset.n || 0);
+  el.dataset.n = to;
+  if (from === to || window.matchMedia('(prefers-reduced-motion: reduce)').matches) { el.textContent = fmt(to); return; }
+  const t0 = performance.now();
+  const step = (t) => { const k = Math.min(1, (t - t0) / 900); el.textContent = fmt(Math.round(from + (to - from) * (1 - (1 - k) ** 3))); if (k < 1) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+};
