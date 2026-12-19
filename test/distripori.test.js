@@ -76,7 +76,10 @@ test('envios: arquivos exigidos, inscrições somando, @ do perfil, datas e só 
   assert.equal((await call(`/envio/${reunioes.id}`, { method: 'POST', token: tok, body: envio({ files: 2 }) })).status, 400, 'falta a data');
   assert.equal((await call(`/envio/${reunioes.id}`, { method: 'POST', token: tok, body: envio({ files: 2, datas: ['2027-02-01', '2027-02-20'] }) })).status, 200);
   assert.equal((await call(`/envio/${encontro.id}`, { method: 'POST', token: tok, body: envio() })).status, 200);
-  assert.equal((await call(`/envio/${encontro.id}`, { method: 'POST', token: tok, body: envio() })).status, 409, 'já enviado');
+  // Enviado (ainda sem avaliação): a unidade pode alterar.
+  assert.equal((await call(`/envio/${encontro.id}`, { method: 'POST', token: tok, body: envio() })).status, 200, 'altera o enviado');
+  const me = (await call('/eu', { token: tok })).body;
+  assert.equal(me.requisitos[3].envios.length, 1, 'troca, não duplica');
 });
 
 test('organização: senha, aprovar soma pontos, recusar com motivo e a unidade reenvia', async () => {
@@ -94,6 +97,8 @@ test('organização: senha, aprovar soma pontos, recusar com motivo e a unidade 
   assert.equal(me.pontos, 2000, 'só os aprovados contam');
   assert.equal(me.requisitos[3].envios[0].motivo, 'A foto não mostra o conselheiro');
   assert.equal((await call(`/envio/${reqs[3].id}`, { method: 'POST', token: tok, body: envio({ substitui: enc.id }) })).status, 200, 'reenvia o recusado');
+  const capAprovado = caps[0].id;
+  assert.equal((await call(`/envio/${reqs[0].id}`, { method: 'POST', token: tok, body: envio({ membro: 'Ana Souza', substitui: capAprovado }) })).status, 409, 'aprovado não muda');
   p = (await call('/admin/painel', { token: admin })).body;
   assert.equal(p.unidades[0].pontos, 2000);
   // Arquivo: a organização vê; outra unidade não.

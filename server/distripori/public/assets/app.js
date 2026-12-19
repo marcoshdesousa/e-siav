@@ -57,7 +57,7 @@
   function card(r, n) {
     const st = status(r);
     const one = r.envios[0];
-    const canSend = !r.encerrado && (r.modo === 'multiplo' || !one || one.status === 'recusado');
+    const canSend = !r.encerrado && (r.modo === 'multiplo' || !one || one.status !== 'aprovado');
     const files = `${r.qtd_arquivos} ${r.qtd_arquivos === 1 ? 'arquivo' : 'arquivos'}`;
     const ok = r.envios.filter((x) => x.status === 'aprovado').length;
     const extra = r.modo === 'multiplo' && r.envios.length ? ` · ${r.envios.length} ${r.envios.length === 1 ? 'inscrição' : 'inscrições'}` : '';
@@ -65,14 +65,15 @@
     if (r.modo === 'multiplo') {
       body += r.envios.length ? `<div class="hint" style="margin-bottom:4px"><b>${ok}</b> aprovada(s) = <b>${fmtPts(ok * r.pontos)} pts</b></div>` + r.envios.map((x) => `
         <div class="entry"><div><b>${esc(x.membro)}</b><small>Enviado em ${brDateTime(x.enviado_em)}</small>${x.status === 'recusado' ? `<div class="motivo">Recusado: ${esc(x.motivo)}</div>` : ''}</div>
-          <div style="text-align:right"><span class="st ${x.status}">${ST[x.status]}</span>${x.status === 'recusado' && !r.encerrado ? `<br><button class="btn btn-soft btn-sm" style="margin-top:6px" data-send="${r.id}" data-sub="${x.id}">Reenviar</button>` : ''}</div></div>`).join('') : '';
+          <div style="text-align:right"><span class="st ${x.status}">${ST[x.status]}</span>${x.status !== 'aprovado' && !r.encerrado ? `<br><button class="btn btn-soft btn-sm" style="margin-top:6px" data-send="${r.id}" data-sub="${x.id}">${x.status === 'recusado' ? 'Reenviar' : 'Alterar'}</button>` : ''}</div></div>`).join('') : '';
     } else if (one) {
+      if (one.status === 'enviado' && !r.encerrado) body += '<div class="hint" style="margin-bottom:4px">Aguardando a avaliação da organização. Até lá, dá para alterar o envio.</div>';
       body += `<div class="hint">Enviado em ${brDateTime(one.enviado_em)}${one.texto ? ` · ${esc(one.texto)}` : ''}</div>`;
       if (one.status === 'recusado') body += `<div class="motivo">Recusado: ${esc(one.motivo)}</div>`;
     }
     const btn = r.encerrado ? '<button class="btn btn-soft btn-block" disabled>Prazo encerrado</button>'
       : r.modo === 'multiplo' ? `<button class="btn btn-main btn-block" data-send="${r.id}">+ Enviar inscrição</button>`
-        : canSend ? `<button class="btn btn-main btn-block" data-send="${r.id}" ${one ? `data-sub="${one.id}"` : ''}>${one ? 'Reenviar requisito' : 'Enviar requisito'}</button>` : '';
+        : canSend ? `<button class="btn btn-main btn-block" data-send="${r.id}" ${one ? `data-sub="${one.id}"` : ''}>${!one ? 'Enviar requisito' : one.status === 'recusado' ? 'Reenviar requisito' : 'Alterar envio'}</button>` : '';
     const isOpen = open.has(r.id);
     return `<div class="req${r.encerrado && st !== 'aprovado' ? ' locked' : ''}${isOpen ? ' open' : ''}" data-req="${r.id}">
       <button type="button" class="req-head" data-toggle="${r.id}" aria-expanded="${isOpen}">

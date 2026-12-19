@@ -234,10 +234,11 @@ router.post('/distripori/envio/:reqId', unitAuth, upload.any(), wrap((req) => {
     let old = null;
     if (replaceId) {
       old = get('SELECT * FROM dp_subs WHERE id = ? AND unit_id = ? AND req_id = ?', replaceId, req.unit.id, r.id);
-      if (!old || old.status !== 'recusado') fail('Só dá para reenviar o que foi recusado.', 409);
+      // Enquanto não foi avaliado (Enviado) a unidade pode trocar; recusado, reenvia. Aprovado não muda.
+      if (!old || old.status === 'aprovado') fail('Este envio já foi aprovado e não pode ser alterado.', 409);
     } else if (r.modo === 'unico') {
       const cur = get('SELECT * FROM dp_subs WHERE unit_id = ? AND req_id = ?', req.unit.id, r.id);
-      if (cur && cur.status !== 'recusado') fail('Este requisito já foi enviado.', 409);
+      if (cur && cur.status === 'aprovado') fail('Este requisito já foi aprovado.', 409);
       old = cur;
     }
     const id = tx(() => {
