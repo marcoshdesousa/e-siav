@@ -228,6 +228,8 @@
     if (info.logo && !info.logo.endsWith('assets/logo.webp')) $('logo-box').innerHTML = `<img class="logo" src="${info.logo}" alt="I Distripori Palmares">`;
     fillClubs($('l-club')); fillClubs($('s-club'));
     if (!token && info.unidades === 0) tab(true);
+    $('news-t').textContent = info.aviso || '';
+    $('news').classList.toggle('hidden', !info.aviso);
   }
   (async function boot() {
     try { await loadInfo(); } catch { toast('Sem conexão. Tente de novo em instantes.', true); }

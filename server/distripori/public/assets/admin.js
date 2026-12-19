@@ -42,6 +42,7 @@
     $('f-unit').innerHTML = '<option value="">Todas as unidades</option>' + D.unidades.map((u) => `<option value="${u.id}">${esc(u.nome)} (${esc(u.clube)})</option>`).join('');
     $('f-req').innerHTML = '<option value="">Todos os requisitos</option>' + D.requisitos.map((r) => `<option value="${r.id}">${esc(r.titulo)}</option>`).join('');
     $('f-unit').value = keepU; $('f-req').value = keepR;
+    if (document.activeElement !== $('aviso-in')) $('aviso-in').value = D.aviso || '';
     renderEnvios(); renderRanking(); renderUnits(); renderReqs(); renderClubs();
   }
 
@@ -198,6 +199,9 @@
   $('cl-save').addEventListener('click', async () => {
     const clubes = [...$('clubes').querySelectorAll('.club-row')].map((row) => ({ id: row.dataset.id ? Number(row.dataset.id) : undefined, nome: row.querySelector('input[type=text]').value, ativo: row.querySelector('input[type=checkbox]').checked }));
     try { await call('/admin/clubes', { method: 'PUT', body: { clubes } }); toast('Clubes salvos.'); load(); } catch (er) { toast(er.message, true); }
+  });
+  $('aviso-save').addEventListener('click', async () => {
+    try { await call('/admin/aviso', { method: 'PUT', body: { aviso: $('aviso-in').value } }); toast('Aviso salvo.'); load(); } catch (er) { toast(er.message, true); }
   });
   $('logo-in').addEventListener('change', async (e) => {
     const f = e.target.files[0];

@@ -48,6 +48,7 @@ run(`CREATE TABLE IF NOT EXISTS dp_settings (key TEXT PRIMARY KEY, value TEXT)`)
 const setting = (k) => get('SELECT value FROM dp_settings WHERE key = ?', k)?.value ?? null;
 /** A logo enviada no painel ou, sem ela, a do evento que já vem no site. */
 const logoUrl = () => (setting('logo') ? '/api/distripori/logo' : '/distripori/assets/logo.webp');
+const aviso = () => { const v = setting('aviso'); return v == null ? 'Novos requisitos no dia 23 de janeiro.' : v; };
 const setSetting = (k, v) => run('INSERT INTO dp_settings (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value', k, v);
 
 // Dados iniciais: os clubes e os 8 requisitos (só na primeira vez).
@@ -186,7 +187,7 @@ const wrap = (fn) => (req, res, next) => { try { const out = fn(req, res); if (o
 
 router.get('/distripori/info', wrap(() => {
   const total = get('SELECT COUNT(*) n FROM dp_units').n;
-  return { clubes: all('SELECT id, nome FROM dp_clubs WHERE ativo = 1 ORDER BY ordem, nome'), unidades: total, logo: logoUrl() };
+  return { clubes: all('SELECT id, nome FROM dp_clubs WHERE ativo = 1 ORDER BY ordem, nome'), unidades: total, logo: logoUrl(), aviso: aviso() };
 }));
 router.get('/distripori/logo', (req, res) => {
   const f = setting('logo');
@@ -339,7 +340,7 @@ router.get('/distripori/admin/painel', adminAuth, wrap(() => {
   return {
     unidades: ranking(), requisitos: reqs, envios: subs,
     clubes: all('SELECT * FROM dp_clubs ORDER BY ordem, nome').map((c) => ({ ...c, ativo: !!c.ativo, unidades: get('SELECT COUNT(*) n FROM dp_units WHERE club_id = ?', c.id).n })),
-    logo: logoUrl(),
+    logo: logoUrl(), aviso: aviso(),
   };
 }));
 
@@ -417,6 +418,9 @@ const logoUpload = multer({
   limits: { fileSize: 5 * 1024 * 1024, files: 1 },
   fileFilter: (_q, f, cb) => cb(f.mimetype.startsWith('image/') && EXT[f.mimetype] ? null : new DpError('Envie a logo em PNG ou JPG.'), true),
 });
+/** Aviso no fim da página da unidade (a organização troca em Configurações; vazio some). */
+router.put('/distripori/admin/aviso', adminAuth, wrap((req) => { setSetting('aviso', String(req.body.aviso ?? '').trim().slice(0, 200)); return { aviso: aviso() }; }));
+
 router.post('/distripori/admin/logo', adminAuth, logoUpload.single('logo'), wrap((req) => {
   if (!req.file) fail('Escolha a imagem da logo.');
   const old = setting('logo');

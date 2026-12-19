@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bree+Serif&family=Nunito:wght@500;700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../assets/style.css?v=14">
+<link rel="stylesheet" href="../assets/style.css?v=15">
 <link rel="stylesheet" href="../assets/admin.css?v=12">
 </head>
 <body>
@@ -68,6 +68,12 @@
         <div class="row-btns"><button class="btn btn-soft btn-sm" id="cl-add">+ Clube</button><button class="btn btn-wood btn-sm" id="cl-save">Salvar clubes</button></div>
       </div>
       <div class="card">
+        <h3>Aviso no fim da página</h3>
+        <p class="hint">Aparece para as unidades acima do botão Sair. Deixe vazio para esconder.</p>
+        <label class="field"><input id="aviso-in" maxlength="200" placeholder="Ex.: Novos requisitos no dia 23 de janeiro."></label>
+        <button class="btn btn-wood btn-sm" id="aviso-save" style="margin-top:10px">Salvar aviso</button>
+      </div>
+      <div class="card">
         <h3>Logo do evento</h3>
         <p class="hint">A logo do evento já vem no site. Para trocar, envie outra imagem (PNG ou JPG).</p>
         <label class="btn btn-soft btn-sm" style="margin-top:8px">Escolher imagem<input type="file" id="logo-in" accept="image/png,image/jpeg,image/webp" hidden></label>
@@ -87,6 +93,6 @@
 <div class="toast hidden" id="toast"></div>
 <footer class="foot"><a href="https://instagram.com/palmaresdbv" target="_blank" rel="noopener">@palmaresdbv</a><small>I Distripori Palmares</small></footer>
 <script src="../assets/common.js?v=11"></script>
-<script src="../assets/admin.js?v=21"></script>
+<script src="../assets/admin.js?v=22"></script>
 </body>
 </html>
