@@ -168,8 +168,16 @@ main { flex: 1; }
 .wa { color: var(--rust); font-weight: 800; text-decoration: underline; text-underline-offset: 2px; }
 .help { margin: 6px 0 14px; text-align: center; font-size: 14px; color: var(--muted, inherit); }
 .news + .help { margin-top: 4px; }
-/* Sempre nas cores do acampamento, em qualquer aparelho (sem modo escuro automático) */
-:root { color-scheme: only light; }
+/* Sempre nas cores do acampamento, em qualquer aparelho.
+   Navegadores como o Samsung Internet escurecem sozinhos o site que não diz ter tema escuro.
+   Por isso o site diz que tem (light dark), e o "tema escuro" é igual ao claro. */
+:root { color-scheme: light dark; }
+html { background: var(--cream); }
+input, select, textarea, option { color: var(--ink); }
+:where(input:not([type=checkbox], [type=radio], [type=file], [type=range]), select, textarea) { background-color: #fffaf2; }
+input[type=checkbox], input[type=radio] { accent-color: var(--rust); }
+option { background: #fff; }
+.slot input[type=url], .slot input[type=date], .slot input[type=text] { color: var(--ink); }
 /* Topo compacto: logo ao lado do título */
 .top { display: grid; grid-template-columns: auto 1fr; column-gap: 14px; align-items: center; text-align: left;
   padding: 14px max(16px, calc(50% - 344px)) 22px; }
