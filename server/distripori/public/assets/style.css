@@ -184,3 +184,20 @@ main { flex: 1; }
 .foot small { display: block; color: var(--muted); margin-top: 4px; }
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } #embers { display: none; } }
+
+/* Versão leve (sem efeitos contínuos): visual parado e rápido no celular */
+body::before { animation: none; inset: 0; }
+body::after, #embers { display: none; }
+.card, .req, .modal-box, .sub, .unit, .redit, .tbl-wrap, .slot, .who { backdrop-filter: none; -webkit-backdrop-filter: none; }
+.card, .req, .score, .sub, .unit, .preview { animation: none; }
+.logo { animation: none; filter: drop-shadow(0 6px 18px rgba(244, 138, 18, .35)); }
+.top h1 { animation: none; background-size: 100% 100%; background-image: linear-gradient(90deg, var(--yellow), var(--orange)); }
+.who::before, .st.enviado::before, .badge { animation: none; }
+.btn-main::after { display: none; }
+.req:hover, .media figure:hover { transform: none; }
+.score { background: linear-gradient(135deg, #6b2706, #2a0f04); }
+.score::before, .score::after { display: none; }
+.score b { filter: none; }
+.card, .req.open, .sub, .tbl-wrap { box-shadow: 0 10px 24px -16px rgba(0, 0, 0, .8); }
+.req, .card, .sub, .unit, .redit, .tbl-wrap { background: #24110a; }
+.modal-box { animation-duration: .2s; }
