@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#3B1606">
+<meta name="robots" content="noindex">
+<title>Requisitos – I Distripori Palmares</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bree+Serif&family=Nunito:wght@500;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css?v=1">
+</head>
+<body>
+<header class="top">
+  <div id="logo-box"><div class="logo-ph">Logo do<br>evento</div></div>
+  <h1>Requisitos – I Distripori Palmares</h1>
+  <p>Envie os requisitos da sua unidade e some pontos</p>
+  <div class="who hidden" id="who"></div>
+</header>
+<main>
+  <section class="wrap" id="v-loading"><p class="hint" style="text-align:center;padding:40px 0">Carregando...</p></section>
+
+  <!-- Entrar / Cadastrar -->
+  <section class="wrap hidden" id="v-auth">
+    <div class="card">
+      <div class="tabs2"><button id="t-login" class="on">Entrar</button><button id="t-signup">Primeiro acesso</button></div>
+      <div id="f-login">
+        <label class="field"><span>Clube</span><select id="l-club"></select></label>
+        <label class="field"><span>Nome da unidade</span><input id="l-unit" autocomplete="username" placeholder="Ex.: Águias"></label>
+        <label class="field"><span>Senha</span><input id="l-pass" type="password" autocomplete="current-password"></label>
+        <div class="err hidden" id="l-err"></div>
+        <button class="btn btn-main btn-block" id="l-btn">Entrar</button>
+        <p class="hint" style="text-align:center;margin-top:12px">Esqueceu a senha? Fale com a organização do Distripori.</p>
+      </div>
+      <div id="f-signup" class="hidden">
+        <div id="s-full" class="full hidden"><b>Vagas esgotadas</b><span class="hint">As 16 unidades já foram cadastradas.</span></div>
+        <div id="s-form">
+          <p class="hint" style="margin:12px 0 0">Vagas: <b id="s-vagas">16</b> de 16</p>
+          <label class="field"><span>Clube</span><select id="s-club"></select></label>
+          <label class="field"><span>Nome da unidade</span><input id="s-unit" placeholder="Ex.: Águias"></label>
+          <label class="field"><span>Crie uma senha</span><input id="s-pass" type="password" autocomplete="new-password"><span class="hint">Pelo menos 4 caracteres. Guarde bem: é com ela que a unidade entra.</span></label>
+          <label class="field"><span>Confirme a senha</span><input id="s-pass2" type="password" autocomplete="new-password"></label>
+          <div class="err hidden" id="s-err"></div>
+          <button class="btn btn-main btn-block" id="s-btn">Cadastrar unidade</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Conta da unidade -->
+  <section class="wrap hidden" id="v-home">
+    <div class="score">
+      <div><small>Pontos aprovados</small><b id="pts">0</b></div>
+      <div class="pos"><small>No ranking</small><b id="pos">—</b></div>
+    </div>
+    <div class="card" id="contact">
+      <h3 style="color:var(--wood)">Contato do conselheiro</h3>
+      <p class="hint" style="margin:4px 0 0">Para a organização falar com a unidade.</p>
+      <label class="field"><span>Nome do conselheiro</span><input id="c-name" maxlength="80"></label>
+      <label class="field"><span>WhatsApp</span><input id="c-wa" inputmode="tel" placeholder="(81) 99999-9999" maxlength="20"></label>
+      <button class="btn btn-wood btn-sm" id="c-save" style="margin-top:12px">Salvar contato</button>
+    </div>
+    <div id="reqs"></div>
+    <button class="btn btn-soft btn-block" id="logout">Sair da unidade</button>
+  </section>
+</main>
+
+<!-- Enviar requisito -->
+<div class="modal hidden" id="m-send" role="dialog" aria-modal="true" aria-labelledby="m-title">
+  <div class="modal-box">
+    <div class="modal-head"><h2 id="m-title">Enviar requisito</h2><button class="x" id="m-close" aria-label="Fechar">×</button></div>
+    <p class="hint" id="m-desc"></p>
+    <div id="m-fields"></div>
+    <div id="m-slots"></div>
+    <div class="counter"><span id="m-count">0 de 1</span><span id="m-pts"></span></div>
+    <div class="bar hidden" id="m-bar"><i></i></div>
+    <div class="hint hidden" id="m-barlbl" style="text-align:center;margin-top:4px"></div>
+    <div class="err hidden" id="m-err"></div>
+    <button class="btn btn-main btn-block" id="m-send-btn" disabled>Enviar requisito</button>
+  </div>
+</div>
+<div class="toast hidden" id="toast"></div>
+<footer class="foot"><a href="https://instagram.com/palmaresdbv" target="_blank" rel="noopener">@palmaresdbv</a><small>I Distripori Palmares</small></footer>
+<script src="assets/common.js?v=1"></script>
+<script src="assets/app.js?v=2"></script>
+</body>
+</html>

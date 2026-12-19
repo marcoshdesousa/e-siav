@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#3B1606">
+<meta name="robots" content="noindex">
+<title>Organização – I Distripori Palmares</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bree+Serif&family=Nunito:wght@500;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/style.css?v=1">
+<link rel="stylesheet" href="../assets/admin.css?v=1">
+</head>
+<body>
+<header class="top">
+  <div id="logo-box"><div class="logo-ph">Logo do<br>evento</div></div>
+  <h1>Organização – I Distripori Palmares</h1>
+  <p>Avaliação dos requisitos e ranking das unidades</p>
+</header>
+<main>
+  <section class="wrap hidden" id="v-login" style="max-width:440px">
+    <div class="card">
+      <h2 style="color:var(--wood)">Entrar no painel</h2>
+      <label class="field"><span>Senha da organização</span><input id="a-pass" type="password" autocomplete="current-password"></label>
+      <div class="err hidden" id="a-err"></div>
+      <button class="btn btn-main btn-block" id="a-btn">Entrar</button>
+    </div>
+  </section>
+
+  <section class="wrap wide hidden" id="v-panel">
+    <nav class="atabs" id="tabs">
+      <button data-t="envios" class="on">Envios <span class="badge" id="b-wait"></span></button>
+      <button data-t="ranking">Ranking</button>
+      <button data-t="unidades">Unidades</button>
+      <button data-t="requisitos">Requisitos</button>
+      <button data-t="config">Configurações</button>
+    </nav>
+
+    <div class="pane" id="p-envios">
+      <div class="filters">
+        <select id="f-unit"><option value="">Todas as unidades</option></select>
+        <select id="f-req"><option value="">Todos os requisitos</option></select>
+        <select id="f-st"><option value="enviado">Aguardando avaliação</option><option value="aprovado">Aprovados</option><option value="recusado">Recusados</option><option value="">Todos</option></select>
+        <button class="btn btn-wood btn-sm" id="csv-envios">Planilha dos envios</button>
+      </div>
+      <div id="envios"></div>
+    </div>
+
+    <div class="pane hidden" id="p-ranking">
+      <div class="filters"><button class="btn btn-wood btn-sm" id="csv-rank">Planilha do ranking</button></div>
+      <div class="tbl-wrap"><table class="tbl" id="t-rank"></table></div>
+      <p class="hint">Só contam os pontos dos envios aprovados.</p>
+    </div>
+
+    <div class="pane hidden" id="p-unidades"><p class="hint" id="u-count"></p><div id="unidades"></div></div>
+
+    <div class="pane hidden" id="p-requisitos">
+      <button class="btn btn-main btn-sm" id="r-add">+ Novo requisito</button>
+      <div id="requisitos"></div>
+    </div>
+
+    <div class="pane hidden" id="p-config">
+      <div class="card">
+        <h3>Clubes</h3>
+        <p class="hint">A lista que aparece no cadastro e no login das unidades. Desmarque para esconder um clube.</p>
+        <div id="clubes"></div>
+        <div class="row-btns"><button class="btn btn-soft btn-sm" id="cl-add">+ Clube</button><button class="btn btn-wood btn-sm" id="cl-save">Salvar clubes</button></div>
+      </div>
+      <div class="card">
+        <h3>Logo do evento</h3>
+        <p class="hint">Aparece no topo das páginas. PNG ou JPG.</p>
+        <label class="btn btn-soft btn-sm" style="margin-top:8px">Escolher imagem<input type="file" id="logo-in" accept="image/png,image/jpeg,image/webp" hidden></label>
+      </div>
+      <div class="card">
+        <h3>Senha do painel</h3>
+        <label class="field"><span>Senha atual</span><input type="password" id="pw-cur"></label>
+        <label class="field"><span>Nova senha</span><input type="password" id="pw-new"><span class="hint">Pelo menos 6 caracteres.</span></label>
+        <button class="btn btn-wood btn-sm" id="pw-btn" style="margin-top:12px">Trocar senha</button>
+      </div>
+      <button class="btn btn-soft btn-block" id="a-logout">Sair do painel</button>
+    </div>
+  </section>
+</main>
+
+<div class="modal hidden" id="m-box" role="dialog" aria-modal="true"><div class="modal-box" id="m-in"></div></div>
+<div class="toast hidden" id="toast"></div>
+<footer class="foot"><a href="https://instagram.com/palmaresdbv" target="_blank" rel="noopener">@palmaresdbv</a><small>I Distripori Palmares</small></footer>
+<script src="../assets/common.js?v=1"></script>
+<script src="../assets/admin.js?v=2"></script>
+</body>
+</html>
