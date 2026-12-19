@@ -168,3 +168,17 @@ main { flex: 1; }
 .wa { color: var(--rust); font-weight: 800; text-decoration: underline; text-underline-offset: 2px; }
 .help { margin: 6px 0 14px; text-align: center; font-size: 14px; color: var(--muted, inherit); }
 .news + .help { margin-top: 4px; }
+/* Sempre nas cores do acampamento, em qualquer aparelho (sem modo escuro automático) */
+:root { color-scheme: only light; }
+/* Topo compacto: logo ao lado do título */
+.top { display: grid; grid-template-columns: auto 1fr; column-gap: 14px; align-items: center; text-align: left;
+  padding: 14px max(16px, calc(50% - 344px)) 22px; }
+#logo-box { grid-row: span 2; }
+.top h1 { align-self: end; }
+.top > p { align-self: start; }
+.top .who { grid-column: 2; }
+.top .logo { max-height: 88px; max-width: 96px; margin: 0; filter: drop-shadow(0 4px 8px rgba(0, 0, 0, .35)); }
+.top .logo-ph { width: 76px; height: 76px; margin: 0; }
+.top h1 { font-size: clamp(20px, 5.4vw, 27px); line-height: 1.12; }
+.top p { margin-top: 3px; font-size: 13px; font-weight: 700; opacity: .85; }
+.top .who { justify-self: start; margin-top: 8px; padding: 4px 11px; font-size: 13px; }
