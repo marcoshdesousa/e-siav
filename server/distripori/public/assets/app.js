@@ -52,7 +52,7 @@
     if (e[0]) return e[0].status === 'recusado' && r.encerrado ? 'encerrado' : e[0].status;
     return r.encerrado ? 'encerrado' : 'pendente';
   }
-  const ST = { pendente: 'Pendente', enviado: 'Enviado', aprovado: 'Aprovado', recusado: 'Recusado', encerrado: 'Prazo encerrado' };
+  const ST = { pendente: 'Pendente', enviado: 'Enviado', aprovado: 'Aprovado', recusado: 'Refazer', encerrado: 'Perdido' };
   const open = new Set();
   const money = (c) => (c / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
   /** Pagamento da inscrição no Pix: valor e chave com o botão de copiar. */
@@ -78,18 +78,18 @@
     let body = `<p>${esc(r.descricao)}</p><div class="req-meta" style="margin-bottom:8px"><span class="chip">${accepts(r)}</span><span class="chip">${files}</span></div>`;
     if (r.modo === 'multiplo') {
       body += r.envios.length ? r.envios.map((x) => `
-        <div class="entry"><div><b>${esc(x.membro)}</b><small>Enviado em ${brDateTime(x.enviado_em)}</small>${x.status === 'recusado' ? `<div class="motivo">Recusado: ${esc(x.motivo)}</div>` : ''}</div>
-          <div style="text-align:right"><span class="st ${x.status}">${ST[x.status]}</span>${x.status !== 'aprovado' && !r.encerrado ? `<br><button class="btn btn-soft btn-sm" style="margin-top:6px" data-send="${r.id}" data-sub="${x.id}">${x.status === 'recusado' ? 'Reenviar' : 'Alterar'}</button>` : ''}</div></div>`).join('') : '';
+        <div class="entry"><div><b>${esc(x.membro)}</b><small>Enviado em ${brDateTime(x.enviado_em)}</small>${x.status === 'recusado' ? `<div class="motivo">Não aprovado: ${esc(x.motivo)}</div>` : ''}</div>
+          <div style="text-align:right"><span class="st ${x.status}">${x.status === 'recusado' && r.encerrado ? 'Recusado' : ST[x.status]}</span>${x.status !== 'aprovado' && !r.encerrado ? `<br><button class="btn btn-soft btn-sm" style="margin-top:6px" data-send="${r.id}" data-sub="${x.id}">${x.status === 'recusado' ? 'Reenviar' : 'Alterar'}</button>` : ''}</div></div>`).join('') : '';
     } else if (one) {
       if (one.status === 'enviado' && !r.encerrado) body += '<div class="hint" style="margin-bottom:4px">Aguardando a avaliação da organização. Até lá, dá para alterar o envio.</div>';
       body += `<div class="hint">Enviado em ${brDateTime(one.enviado_em)}${one.texto ? ` · ${esc(one.texto)}` : ''}</div>`;
-      if (one.status === 'recusado') body += `<div class="motivo">Recusado: ${esc(one.motivo)}</div>`;
+      if (one.status === 'recusado') body += `<div class="motivo">Não aprovado: ${esc(one.motivo)}${r.encerrado ? '' : ' Refaça e envie de novo.'}</div>`;
     }
     const btn = r.encerrado ? '<button class="btn btn-soft btn-block" disabled>Prazo encerrado</button>'
       : r.modo === 'multiplo' ? (cheio ? '<p class="done-msg">✔ Requisito cumprido</p>' : `<button class="btn btn-main btn-block" data-send="${r.id}">${r.pix_chave ? 'Inscrever membro' : '+ Enviar inscrição'}</button>`)
-        : canSend ? `<button class="btn btn-main btn-block" data-send="${r.id}" ${one ? `data-sub="${one.id}"` : ''}>${!one ? 'Enviar requisito' : one.status === 'recusado' ? 'Reenviar requisito' : 'Alterar envio'}</button>` : '';
+        : canSend ? `<button class="btn btn-main btn-block" data-send="${r.id}" ${one ? `data-sub="${one.id}"` : ''}>${!one ? 'Enviar requisito' : one.status === 'recusado' ? 'Refazer e reenviar' : 'Alterar envio'}</button>` : '';
     const isOpen = open.has(r.id);
-    return `<div class="req${r.encerrado && st !== 'aprovado' ? ' locked' : ''}${isOpen ? ' open' : ''}" data-req="${r.id}">
+    return `<div class="req${st === 'encerrado' ? ' locked' : ''}${st === 'recusado' ? ' redo' : ''}${isOpen ? ' open' : ''}" data-req="${r.id}">
       <button type="button" class="req-head" data-toggle="${r.id}" aria-expanded="${isOpen}">
         <span class="req-num">${n}</span>
         <span class="req-main"><b>${esc(r.titulo)}</b><small><span class="pts">${fmtPts(r.pontos)} pts${r.modo === 'multiplo' ? '/inscrição' : ''}</span> · até ${br(r.prazo).slice(0, 5)}${extra}</small></span>
