@@ -89,6 +89,12 @@ if (!get(`SELECT 1 FROM dp_settings WHERE key = 'cursos-pix-v2'`)) {
   }
   run(`INSERT INTO dp_settings (key, value) VALUES ('cursos-pix-v2', '1')`);
 }
+// Cursos v3: o texto não fala de quantidades (o limite continua valendo por trás).
+if (!get(`SELECT 1 FROM dp_settings WHERE key = 'cursos-pix-v3'`)) {
+  run(`UPDATE dp_reqs SET descricao = ? WHERE pix_chave IS NOT NULL AND modo = 'multiplo' AND conta_ao_enviar = 1`,
+    'Toque em "Inscrever membro", pague R$ 20,00 no Pix, escreva o nome do participante e anexe o comprovante de pagamento. Os pontos entram na hora; a organização confere depois.');
+  run(`INSERT INTO dp_settings (key, value) VALUES ('cursos-pix-v3', '1')`);
+}
 
 // ---------- Ajudantes ----------
 /** 4 números que nenhuma outra unidade usa. */
@@ -268,7 +274,7 @@ router.post('/distripori/envio/:reqId', unitAuth, upload.any(), wrap((req) => {
     } else if (r.modo === 'multiplo' && r.max_envios) {
       // Limite de inscrições (as recusadas não contam: são reenviadas no lugar).
       const n = get(`SELECT COUNT(*) n FROM dp_subs WHERE unit_id = ? AND req_id = ? AND status <> 'recusado'`, req.unit.id, r.id).n;
-      if (n >= r.max_envios) fail(`Este requisito aceita até ${r.max_envios} inscrições por unidade.`, 409);
+      if (n >= r.max_envios) fail('A unidade já cumpriu este requisito.', 409);
     } else if (r.modo === 'unico') {
       const cur = get('SELECT * FROM dp_subs WHERE unit_id = ? AND req_id = ?', req.unit.id, r.id);
       if (cur && cur.status === 'aprovado') fail('Este requisito já foi aprovado.', 409);

@@ -73,13 +73,13 @@
     const canSend = !r.encerrado && (r.modo === 'multiplo' || !one || one.status !== 'aprovado');
     const files = `${r.qtd_arquivos} ${r.qtd_arquivos === 1 ? 'arquivo' : 'arquivos'}`;
     const ok = r.envios.filter((x) => x.status === 'aprovado').length;
-    const extra = r.modo === 'multiplo' && r.envios.length ? ` · ${r.envios.length} ${r.envios.length === 1 ? 'inscrição' : 'inscrições'}` : '';
+    const extra = '';
     const usados = r.envios.filter((x) => x.status !== 'recusado').length;
     const cheio = r.modo === 'multiplo' && r.max_envios && usados >= r.max_envios;
-    let body = `<p>${esc(r.descricao)}</p><div class="req-meta" style="margin-bottom:8px"><span class="chip">${accepts(r)}</span><span class="chip">${files}</span>${r.max_envios ? `<span class="chip">${r.max_envios === 1 ? '1 por unidade' : `Até ${r.max_envios} por unidade`}</span>` : ''}</div>`;
+    let body = `<p>${esc(r.descricao)}</p><div class="req-meta" style="margin-bottom:8px"><span class="chip">${accepts(r)}</span><span class="chip">${files}</span></div>`;
     if (r.modo === 'multiplo') {
       const valem = r.envios.filter((x) => x.status === 'aprovado' || (r.conta_ao_enviar && x.status === 'enviado')).length;
-      body += r.envios.length ? `<div class="hint" style="margin-bottom:4px">${r.conta_ao_enviar ? `<b>${valem}</b> inscrito(s) = <b>${fmtPts(valem * r.pontos)} pts</b>` : `<b>${ok}</b> aprovada(s) = <b>${fmtPts(ok * r.pontos)} pts</b>`}</div>` + r.envios.map((x) => `
+      body += r.envios.length ? `<div class="hint" style="margin-bottom:4px">${r.conta_ao_enviar ? `<b>${fmtPts(valem * r.pontos)} pts</b> desta inscrição` + (valem > 1 ? 's' : '') : `<b>${ok}</b> aprovada(s) = <b>${fmtPts(ok * r.pontos)} pts</b>`}</div>` + r.envios.map((x) => `
         <div class="entry"><div><b>${esc(x.membro)}</b><small>Enviado em ${brDateTime(x.enviado_em)}</small>${x.status === 'recusado' ? `<div class="motivo">Recusado: ${esc(x.motivo)}</div>` : ''}</div>
           <div style="text-align:right"><span class="st ${x.status}">${x.status === 'enviado' && r.conta_ao_enviar ? 'Inscrito' : ST[x.status]}</span>${x.status !== 'aprovado' && !r.encerrado ? `<br><button class="btn btn-soft btn-sm" style="margin-top:6px" data-send="${r.id}" data-sub="${x.id}">${x.status === 'recusado' ? 'Reenviar' : 'Alterar'}</button>` : ''}</div></div>`).join('') : '';
     } else if (one) {
@@ -88,7 +88,7 @@
       if (one.status === 'recusado') body += `<div class="motivo">Recusado: ${esc(one.motivo)}</div>`;
     }
     const btn = r.encerrado ? '<button class="btn btn-soft btn-block" disabled>Prazo encerrado</button>'
-      : r.modo === 'multiplo' ? (cheio ? `<p class="hint" style="text-align:center;margin-top:10px">${r.max_envios === 1 ? 'Inscrição feita (1 por unidade).' : `<b>${usados} de ${r.max_envios}</b> inscrições feitas (o máximo).`}</p>` : `<button class="btn btn-main btn-block" data-send="${r.id}">${r.pix_chave ? 'Inscrever membro' : '+ Enviar inscrição'}${r.max_envios > 1 ? ` (${usados} de ${r.max_envios})` : ''}</button>`)
+      : r.modo === 'multiplo' ? (cheio ? '<p class="done-msg">✔ Requisito cumprido</p>' : `<button class="btn btn-main btn-block" data-send="${r.id}">${r.pix_chave ? 'Inscrever membro' : '+ Enviar inscrição'}</button>`)
         : canSend ? `<button class="btn btn-main btn-block" data-send="${r.id}" ${one ? `data-sub="${one.id}"` : ''}>${!one ? 'Enviar requisito' : one.status === 'recusado' ? 'Reenviar requisito' : 'Alterar envio'}</button>` : '';
     const isOpen = open.has(r.id);
     return `<div class="req${r.encerrado && st !== 'aprovado' ? ' locked' : ''}${isOpen ? ' open' : ''}" data-req="${r.id}">

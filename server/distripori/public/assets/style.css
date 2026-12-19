@@ -146,3 +146,4 @@ main { flex: 1; }
 .step { display: flex; align-items: center; gap: 10px; margin-top: 16px; color: var(--wood); }
 .step span { width: 28px; height: 28px; flex: none; border-radius: 50%; display: grid; place-items: center; background: var(--orange); color: var(--wood); font: 400 15px var(--title); }
 .step b { font: 400 17px var(--title); }
+.done-msg { margin: 12px 0 0; padding: 12px; border-radius: 14px; text-align: center; background: #dcf2dc; color: var(--green); font: 400 18px var(--title); }
