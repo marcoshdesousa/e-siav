@@ -163,7 +163,4 @@ main { flex: 1; }
 .reqs .req-head { align-content: start; }
 @media (min-width: 640px) { .reqs { grid-template-columns: 1fr 1fr; } }
 /* Aviso no fim da página */
-.news { display: flex; align-items: center; gap: 12px; margin-top: 18px; padding: 16px 18px; border-radius: 18px; color: var(--cream);
-  background: linear-gradient(135deg, var(--rust), var(--wood)); box-shadow: var(--shadow); }
-.news span { flex: none; width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; background: var(--yellow); color: var(--wood); font-size: 18px; }
-.news b { font: 400 19px/1.25 var(--title); color: var(--yellow); }
+.news { margin-top: 16px; text-align: center; font-size: 14px; font-weight: 600; color: var(--rust); }
