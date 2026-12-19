@@ -1,4 +1,4 @@
-// Painel da organização: envios (aprovar/recusar), ranking, unidades, requisitos e configurações.
+// Painel da organização: envios (aprovar/recusar), pontos das unidades, unidades, requisitos e configurações.
 (function () {
   'use strict';
   const { api, toast, br, brDateTime, fmtPts, esc, KIND } = window.DP;
@@ -103,11 +103,12 @@
     document.body.appendChild(v);
   }
 
-  // ---------- Ranking ----------
+  // ---------- Pontos (sem posições: cada unidade e o que acumulou) ----------
+  const byName = () => [...D.unidades].sort((a, b) => a.clube.localeCompare(b.clube, 'pt-BR') || a.nome.localeCompare(b.nome, 'pt-BR'));
   function renderRanking() {
-    $('t-rank').innerHTML = `<thead><tr><th>#</th><th>Unidade</th><th>Clube</th><th>Pontos</th><th>Aprovados</th><th>Aguardando</th></tr></thead><tbody>${
-      D.unidades.map((u) => `<tr><td><span class="medal">${u.posicao}</span></td><td><b>${esc(u.nome)}</b></td><td>${esc(u.clube)}</td><td><b>${fmtPts(u.pontos)}</b></td><td>${u.aprovados}</td><td>${u.aguardando}</td></tr>`).join('')
-        || '<tr><td colspan="6">Nenhuma unidade cadastrada ainda.</td></tr>'}</tbody>`;
+    $('t-rank').innerHTML = `<thead><tr><th>Unidade</th><th>Clube</th><th>Pontos</th><th>Aprovados</th><th>Aguardando</th></tr></thead><tbody>${
+      byName().map((u) => `<tr><td><b>${esc(u.nome)}</b></td><td>${esc(u.clube)}</td><td><b>${fmtPts(u.pontos)}</b></td><td>${u.aprovados}</td><td>${u.aguardando}</td></tr>`).join('')
+        || '<tr><td colspan="5">Nenhuma unidade cadastrada ainda.</td></tr>'}</tbody>`;
   }
   function csv(name, head, rows) {
     const q = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
@@ -116,8 +117,8 @@
     a.href = URL.createObjectURL(blob); a.download = `${name}-${new Date().toISOString().slice(0, 10)}.csv`; a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   }
-  $('csv-rank').addEventListener('click', () => csv('distripori-ranking', ['Posição', 'Unidade', 'Clube', 'Pontos', 'Envios aprovados', 'Aguardando'],
-    D.unidades.map((u) => [u.posicao, u.nome, u.clube, u.pontos, u.aprovados, u.aguardando])));
+  $('csv-rank').addEventListener('click', () => csv('distripori-pontos', ['Unidade', 'Clube', 'Pontos', 'Envios aprovados', 'Aguardando'],
+    byName().map((u) => [u.nome, u.clube, u.pontos, u.aprovados, u.aguardando])));
   $('csv-envios').addEventListener('click', () => csv('distripori-envios', ['Enviado em', 'Unidade', 'Clube', 'Requisito', 'Participante', 'Informado', 'Status', 'Pontos', 'Motivo', 'Arquivos/links'],
     filtered().map((s) => [brDateTime(s.enviado_em), s.unidade, s.clube, s.requisito, s.membro || '', s.texto || '', ST[s.status], s.pontos ?? '', s.motivo || '',
       s.itens.map((it) => (it.tipo === 'link' ? it.url : `${KIND[it.tipo]}: ${it.nome || it.arquivo}`) + (it.data ? ` (${br(it.data)})` : '')).join(' | ')])));

@@ -22,11 +22,6 @@
 .tbl { width: 100%; border-collapse: collapse; }
 .tbl th { background: rgba(0, 0, 0, .4); color: var(--yellow); text-align: left; padding: 12px; font: 700 13px var(--title); text-transform: uppercase; letter-spacing: .05em; white-space: nowrap; }
 .tbl td { padding: 11px 12px; border-top: 1px solid var(--line); }
-.tbl tr:first-child td { background: rgba(245, 197, 24, .07); }
-.medal { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: rgba(255, 245, 230, .08); font-weight: 900; border: 1px solid var(--line); }
-.tbl tr:nth-child(1) .medal { background: linear-gradient(135deg, #fff1a8, var(--yellow)); color: #1a0903; box-shadow: 0 0 14px rgba(245, 197, 24, .8); }
-.tbl tr:nth-child(2) .medal { background: linear-gradient(135deg, #f2f2f2, #b9b9b9); color: #1a0903; }
-.tbl tr:nth-child(3) .medal { background: linear-gradient(135deg, #f3c08f, #c07a3d); color: #1a0903; }
 .unit { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; align-items: center; background: var(--glass); border: 1px solid var(--line); border-radius: var(--r); padding: 13px 15px; margin-top: 10px; animation: rise .4s ease both; }
 .unit small { display: block; color: var(--muted); }
 .redit { background: var(--glass); border: 1px solid var(--line); border-radius: var(--r); padding: 16px; margin-top: 12px; }
