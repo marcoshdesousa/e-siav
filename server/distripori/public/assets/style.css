@@ -164,3 +164,7 @@ main { flex: 1; }
 @media (min-width: 640px) { .reqs { grid-template-columns: 1fr 1fr; } }
 /* Aviso no fim da página */
 .news { margin-top: 16px; text-align: center; font-size: 14px; font-weight: 600; color: var(--rust); }
+/* Suporte no WhatsApp */
+.wa { color: var(--rust); font-weight: 800; text-decoration: underline; text-underline-offset: 2px; }
+.help { margin: 6px 0 14px; text-align: center; font-size: 14px; color: var(--muted, inherit); }
+.news + .help { margin-top: 4px; }
