@@ -53,6 +53,16 @@
     return r.encerrado ? 'encerrado' : 'pendente';
   }
   const ST = { pendente: 'Pendente', enviado: 'Enviado', aprovado: 'Aprovado', recusado: 'Refazer', encerrado: 'Perdido' };
+  // Prazo em destaque: uma etiqueta com bolinha. Laranja quando faltam 7 dias ou menos, vermelha quando perdeu.
+  function due(r, st) {
+    const fim = new Date(r.prazo + 'T23:59:59-03:00');
+    const dias = Math.ceil((fim - Date.now()) / 864e5);
+    let cls = 'due', txt = `até ${br(r.prazo).slice(0, 5)}`;
+    if (st === 'encerrado') { cls += ' late'; txt = `prazo era ${br(r.prazo).slice(0, 5)}`; }
+    else if (st === 'aprovado' || st === 'enviado' || r.encerrado) cls += ' done';
+    else if (dias <= 7) { cls += ' soon'; txt = dias <= 1 ? 'último dia!' : `faltam ${dias} dias`; }
+    return `<span class="${cls}"><i></i>${txt}</span>`;
+  }
   const open = new Set();
   const money = (c) => (c / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
   /** Pagamento da inscrição no Pix: valor e chave com o botão de copiar. */
@@ -92,7 +102,7 @@
     return `<div class="req${st === 'encerrado' ? ' locked' : ''}${st === 'recusado' ? ' redo' : ''}${isOpen ? ' open' : ''}" data-req="${r.id}">
       <button type="button" class="req-head" data-toggle="${r.id}" aria-expanded="${isOpen}">
         <span class="req-num">${n}</span>
-        <span class="req-main"><b>${esc(r.titulo)}</b><small><span class="pts">${fmtPts(r.pontos)} pts${r.modo === 'multiplo' ? '/inscrição' : ''}</span> · até ${br(r.prazo).slice(0, 5)}${extra}</small></span>
+        <span class="req-main"><b>${esc(r.titulo)}</b><small><span class="pts">${fmtPts(r.pontos)} pts${r.modo === 'multiplo' ? '/inscrição' : ''}</span>${extra}</small>${due(r, st)}</span>
         <span class="st ${st}">${ST[st]}</span>
       </button>
       ${isOpen ? `<div class="req-body">${body}${btn}</div>` : ''}</div>`;

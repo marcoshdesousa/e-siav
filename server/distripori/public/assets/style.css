@@ -197,3 +197,13 @@ option { background: #fff; }
 .req.locked { opacity: 1; border-color: #e7a59e; background: #fff6f5; }
 .req.locked .req-num { background: var(--red); color: #fff; }
 .req.locked .req-main b { color: #7a2a22; }
+/* Prazo em destaque (etiqueta com bolinha) */
+.due { display: inline-flex; align-items: center; gap: 6px; margin-top: 7px; padding: 3px 9px 3px 7px; border-radius: 999px;
+  background: #f6e6cf; color: var(--wood); font-size: 12px; font-weight: 800; line-height: 1.25; width: max-content; max-width: 100%; }
+.due i { width: 8px; height: 8px; border-radius: 50%; background: var(--orange); flex: none; box-shadow: 0 0 0 2px rgba(240, 130, 20, .22); }
+.due.soon { background: #ffe3c7; color: #b34700; }
+.due.soon i { background: #e8590c; }
+.due.late { background: #fbe0dd; color: var(--red); }
+.due.late i { background: var(--red); box-shadow: 0 0 0 2px rgba(179, 38, 30, .2); }
+.due.done { background: #efe9e2; color: #7a6a5e; }
+.due.done i { background: #b9aa9c; box-shadow: none; }
