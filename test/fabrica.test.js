@@ -90,6 +90,7 @@ test('16 anos, com e sem treinamento: total com taxa calculado no servidor e Pix
   assert.equal(a.body.total, 1599);
   assert.equal(a.body.codigo, 'FL-0001');
   assert.equal(a.body.status, 'pendente');
+  assert.equal(a.body.proximo, '10/02/2027');
   assert.equal(a.body.grupo, null, 'link do grupo só depois de pagar');
   assert.equal(a.body.pagamento.amount_cents, 1599);
   assert.ok(a.body.pagamento.pix && a.body.pagamento.qr && a.body.pagamento.auto);

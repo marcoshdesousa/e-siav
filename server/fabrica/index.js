@@ -69,6 +69,12 @@ function idadeDe(nasc, now = Date.now()) {
   if (y < 1920 || dt > hoje) return null;
   return hy - y - (hm < mo || (hm === mo && hd < d) ? 1 : 0);
 }
+/** Próximo vencimento (dia 10 do mês seguinte ao 1º mês pago), em dd/mm/aaaa. */
+function proximoVenc(mes) {
+  let [y, m] = mes.split('-').map(Number);
+  m++; if (m > 12) { m = 1; y++; }
+  return `10/${String(m).padStart(2, '0')}/${y}`;
+}
 const grupoOk = (u) => /^https:\/\/chat\.whatsapp\.com\/[A-Za-z0-9]{10,40}$/.test(u);
 
 // ---------- Ajudantes ----------
@@ -231,7 +237,7 @@ async function situacao(token, { conferir = false } = {}) {
   let p = i.payment_id && get('SELECT * FROM payments WHERE id = ?', i.payment_id);
   if (p && conferir && i.status === 'pendente') { p = await checkPayment(p); i = inscDoToken(token); }
   return {
-    codigo: codigo(i.id), status: i.status, total: i.total_centavos, mensal: i.mensal_centavos, treino: i.treino_centavos,
+    codigo: codigo(i.id), status: i.status, proximo: proximoVenc(i.primeiro_mes), total: i.total_centavos, mensal: i.mensal_centavos, treino: i.treino_centavos,
     taxa: i.taxa_centavos, treinamento: !!i.treinamento, whatsapp: cfg('whatsapp'), grupo: i.status === 'pago' ? cfg('grupo') : null, pagamento: p ? await paymentOut(p) : null,
   };
 }

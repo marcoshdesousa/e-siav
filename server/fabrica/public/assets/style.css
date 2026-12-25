@@ -273,3 +273,4 @@ em { display: none; font-style: normal; color: var(--red); font-size: 13px; font
 .vals .v.mini { border-bottom: 0; }
 #finish:not(.hidden) { animation: pop .25s; }
 #f-consentimento:has(+ .alert.hidden + #finish.hidden) { margin-bottom: 0; }
+.remind b { white-space: nowrap; }
