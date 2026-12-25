@@ -196,12 +196,14 @@
     $('vals').innerHTML = `
       <div class="v"><span>Fábrica de Líderes<small>1ª mensalidade</small></span><span>${money(info.mensal)}</span></div>
       ${F.treinamento === 'sim' ? `<div class="v"><span>Treinamento de Diretoria Básica<small>pagamento único, + Trunfo</small></span><span>${money(info.treino)}</span></div>` : ''}
-      ${info.taxa ? `<div class="v"><span>Taxa<small>plataforma de pagamento e impostos</small></span><span>${money(info.taxa)}</span></div>` : ''}
+      ${info.taxa ? `<div class="v mini"><span>Taxa</span><span>${money(info.taxa)}</span></div>` : ''}
       <div class="tot"><span>Total</span><b>${money(total)}</b></div>`;
     $('send-err').classList.add('hidden');
   }
   $('sum').addEventListener('click', (e) => { const b = e.target.closest('[data-edit]'); if (b) show(Number(b.dataset.edit)); });
-  $('consentimento').addEventListener('change', () => setErr('consentimento', ''));
+  const syncFin = () => $('finish').classList.toggle('hidden', !$('consentimento').checked);
+  $('consentimento').addEventListener('change', () => { setErr('consentimento', ''); syncFin(); });
+  syncFin();
 
   const fin = $('finish');
   const finTxt = (t) => { fin.querySelector('span').textContent = t; };
@@ -301,7 +303,7 @@
     store.del('fl_feita');
     Object.assign(F, { nome: '', nasc: '', whatsapp: '', clube: '', cargo: '', todas_classes: '', classes: [], treinamento: '' });
     ids1.forEach((id) => { $(id).value = ''; });
-    $('consentimento').checked = false; showAge();
+    $('consentimento').checked = false; syncFin(); showAge();
     renderStep2();
     history.replaceState({ v: 'home' }, '');
     show('home', { push: false, back: true });

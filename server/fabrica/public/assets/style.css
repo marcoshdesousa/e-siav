@@ -268,3 +268,8 @@ em { display: none; font-style: normal; color: var(--red); font-size: 13px; font
 .age { display: block; min-height: 0; margin-top: 4px; font-size: 13px; font-weight: 800; color: var(--green); }
 .age:empty { display: none; }
 .talk { display: block; margin-top: 14px; text-align: center; color: var(--cream); font-weight: 700; font-size: 14px; text-decoration: underline; text-underline-offset: 3px; opacity: .9; }
+.vals .v.mini { padding: 4px 0 8px; font-size: 12px; font-weight: 600; color: var(--muted); }
+.vals .v.mini span { font-weight: 600 !important; font-size: 12px; }
+.vals .v.mini { border-bottom: 0; }
+#finish:not(.hidden) { animation: pop .25s; }
+#f-consentimento:has(+ .alert.hidden + #finish.hidden) { margin-bottom: 0; }
