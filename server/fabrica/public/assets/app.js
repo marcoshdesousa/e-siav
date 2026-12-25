@@ -235,7 +235,6 @@
   function renderPay() {
     const p = insc.pagamento || {};
     $('p-total').textContent = money(insc.total);
-    $('p-num').textContent = insc.codigo;
     $('qr').innerHTML = p.qr ? `<img src="${p.qr}" alt="QR Code do Pix">` : '<span class="hint center">Não deu para gerar o QR Code. Use o copia e cola.</span>';
     $('p-recv').classList.toggle('hidden', !p.receiver);
     $('p-name').textContent = p.receiver || '';
@@ -279,7 +278,7 @@
   const forget = () => { insc = null; store.del('fl_insc'); };
   function finish(pago) {
     stopPoll();
-    const feita = { codigo: insc.codigo, mensal: insc.mensal, pago, grupo: insc.grupo || null };
+    const feita = { codigo: insc.codigo, nome: F.nome.trim(), mensal: insc.mensal, pago, grupo: insc.grupo || null };
     forget();
     store.del('fl_rascunho');
     store.set('fl_feita', feita);
@@ -289,14 +288,13 @@
 
   // ---------- Final ----------
   const zapLink = (msg) => `https://wa.me/55${digits(info?.whatsapp)}?text=${encodeURIComponent(msg)}`;
-  function done({ codigo, mensal, pago, grupo }) {
-    $('d-num').textContent = codigo;
+  function done({ nome, mensal, pago, grupo }) {
     $('d-title').textContent = pago ? 'Parabéns!' : 'Inscrição recebida!';
     $('d-msg').textContent = pago ? 'Pagamento aprovado. Sua inscrição na Fábrica de Líderes está confirmada. Agora entre no grupo do WhatsApp.' : 'Vamos conferir seu pagamento e confirmar pelo WhatsApp.';
     $('d-grupo').classList.toggle('hidden', !(pago && grupo));
     if (grupo) $('d-grupo').href = grupo;
     $('d-mensal').textContent = money(mensal || info.mensal);
-    $('d-zap').href = zapLink(`Olá! Fiz minha inscrição na Fábrica de Líderes. Número da inscrição: ${codigo}.`);
+    $('d-zap').href = zapLink(`Olá! Fiz minha inscrição na Fábrica de Líderes. ${nome ? `Meu nome é ${nome}.` : ''}`);
     show('done', { push: false });
   }
   $('again').addEventListener('click', () => {

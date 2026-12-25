@@ -189,7 +189,7 @@ router.post('/fabrica/inscricao', wrap(async (req) => {
   if (!sim(b.consentimento)) fail('Marque que concorda com o uso dos seus dados para esta inscrição.');
   if (payMode() === 'off') fail('O pagamento por Pix ainda não foi configurado. Fale com a organização no WhatsApp.', 503);
   const dup = bloqueia(whatsapp);
-  if (dup) fail(`Este WhatsApp já tem uma inscrição (nº ${codigo(dup.id)}). Se precisar mudar algo, fale com a gente no WhatsApp.`, 409);
+  if (dup) fail(`Este WhatsApp já tem uma inscrição. Se precisar mudar algo, fale com a gente no WhatsApp.`, 409);
   count(req, 'insc');
 
   const v = valores();

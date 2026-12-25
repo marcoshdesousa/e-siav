@@ -115,7 +115,7 @@ test('16 anos, com e sem treinamento: total com taxa calculado no servidor e Pix
   assert.equal((await call('/whatsapp', { method: 'POST', body: { whatsapp: '+55 62 98888-0001' } })).body.existe, true);
   const dup = await insc({ whatsapp: '+55 (62) 98888-0001' });
   assert.equal(dup.status, 409);
-  assert.match(dup.body.error, /FL-0001/);
+  assert.match(dup.body.error, /já tem uma inscrição/);
 
   // Adulto, todas as classes, sem treinamento: 5,00 + 0,99
   const b = await insc({ nome: 'Lucas Martins', nascimento: nasc(30), whatsapp: '62988880002' });
