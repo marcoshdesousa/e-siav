@@ -964,6 +964,35 @@ function migrate() {
       COMMIT; PRAGMA foreign_keys = ON;`);
     setFlag('pagamentos-registro-v1');
   }
+  // Fábrica de Líderes: a inscrição paga no mesmo Pix, também sem membro e sem clube.
+  if (!flag('pagamentos-fabrica-v1')) {
+    db.exec(`PRAGMA foreign_keys = OFF; BEGIN;
+      CREATE TABLE payments_new (
+        id INTEGER PRIMARY KEY,
+        member_id INTEGER REFERENCES members(id) ON DELETE CASCADE,
+        club_id INTEGER REFERENCES clubs(id) ON DELETE CASCADE,
+        purpose TEXT NOT NULL,
+        ref TEXT NOT NULL DEFAULT '{}',
+        title TEXT NOT NULL,
+        amount_cents INTEGER NOT NULL,
+        txid TEXT NOT NULL UNIQUE,
+        identifier TEXT,
+        pix_code TEXT,
+        status TEXT NOT NULL DEFAULT 'aberto' CHECK (status IN ('aberto','aguardando','pago','cancelado','recusado')),
+        created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+        notified_at TEXT,
+        paid_at TEXT,
+        checked_at INTEGER,
+        CHECK (member_id IS NOT NULL OR club_id IS NOT NULL OR purpose IN ('clube-novo','fabrica'))
+      );
+      INSERT INTO payments_new SELECT id, member_id, club_id, purpose, ref, title, amount_cents, txid, identifier, pix_code, status, created_at, notified_at, paid_at, checked_at FROM payments;
+      DROP TABLE payments;
+      ALTER TABLE payments_new RENAME TO payments;
+      CREATE INDEX IF NOT EXISTS idx_payments_member ON payments(member_id, purpose, id);
+      CREATE INDEX IF NOT EXISTS idx_payments_club ON payments(club_id, purpose, id);
+      COMMIT; PRAGMA foreign_keys = ON;`);
+    setFlag('pagamentos-fabrica-v1');
+  }
   // A prova online NR-22 saiu do app: apaga as tabelas dela (tentativas, respostas, perguntas e admins).
   if (!flag('nr22-apagado-v1')) {
     for (const t of ['nr22_cheat_events', 'nr22_answers', 'nr22_attempt_questions', 'nr22_admin_sessions', 'nr22_attempts', 'nr22_admins', 'nr22_questions']) db.exec(`DROP TABLE IF EXISTS ${t}`);

@@ -25,7 +25,7 @@ const handlers = new Map();
 export function onPaid(purpose, fn) { handlers.set(purpose, fn); }
 
 /** Cria um pagamento no Pix. ref: detalhes do que foi comprado (vai para o onPaid). */
-export async function createPayment({ memberId = null, clubId = null, purpose, ref = {}, title, amountCents }) {
+export async function createPayment({ memberId = null, clubId = null, purpose, ref = {}, title, amountCents, who: whoText = null }) {
   const mode = payMode();
   if (mode === 'off') fail(400, 'O pagamento por Pix ainda não foi configurado pela equipe. Tente mais tarde.');
   if (!handlers.has(purpose)) fail(500, 'Tipo de pagamento desconhecido');
@@ -34,7 +34,7 @@ export async function createPayment({ memberId = null, clubId = null, purpose, r
   const txid = 'DBV' + crypto.randomBytes(8).toString('hex').toUpperCase().slice(0, 16);
   let pix = null;
   if (mode === 'syncpay') {
-    const who = clubId ? `clube ${get('SELECT code FROM clubs WHERE id = ?', clubId)?.code || clubId}` : `membro ${get('SELECT code FROM members WHERE id = ?', memberId)?.code || memberId}`;
+    const who = whoText || (clubId ? `clube ${get('SELECT code FROM clubs WHERE id = ?', clubId)?.code || clubId}` : `membro ${get('SELECT code FROM members WHERE id = ?', memberId)?.code || memberId}`);
     pix = await createPix({ amountCents, description: `App do DBV - ${title} (${who})`, payer: defaultPayer() });
   }
   const id = Number(run(`INSERT INTO payments (member_id, club_id, purpose, ref, title, amount_cents, txid, identifier, pix_code) VALUES (?,?,?,?,?,?,?,?,?)`,

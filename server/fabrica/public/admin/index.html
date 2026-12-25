@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2B1508">
+<meta name="color-scheme" content="light dark">
+<meta name="robots" content="noindex">
+<title>Painel – Fábrica de Líderes</title>
+<link rel="icon" href="../assets/icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Montserrat:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/style.css?v=1">
+<link rel="stylesheet" href="../assets/admin.css?v=3">
+</head>
+<body class="adm">
+<header class="ahead">
+  <div class="ahead-in">
+    <img src="../assets/logo.webp" alt="" class="alogo" id="alogo">
+    <div class="ahead-txt"><b>Painel</b><small>Fábrica de Líderes</small></div>
+    <button class="btn btn-ghost btn-sm hidden" id="logout">Sair</button>
+  </div>
+</header>
+<main class="amain">
+  <section class="hidden" id="v-login">
+    <div class="card login">
+      <h2 class="st-title">Entrar</h2>
+      <p class="st-sub">Área do administrador.</p>
+      <label class="field"><span>Senha</span><input type="password" id="pw" autocomplete="current-password"></label>
+      <div class="alert hidden" id="login-err"></div>
+      <button class="btn btn-gold btn-block" id="login" style="margin-top:16px">Entrar</button>
+    </div>
+  </section>
+
+  <section class="hidden" id="v-panel">
+    <nav class="tabs" id="tabs">
+      <button data-tab="ins" class="on">Inscritos</button>
+      <button data-tab="men">Mensalidades</button>
+      <button data-tab="cfg">Configurações</button>
+    </nav>
+
+    <!-- Inscritos -->
+    <div id="t-ins">
+      <div class="stats" id="stats"></div>
+      <div class="clubs" id="by-club"></div>
+      <div class="card filters">
+        <input id="q" type="search" placeholder="Buscar por nome, WhatsApp ou número">
+        <div class="frow">
+          <select id="fc"><option value="">Clube: todos</option></select>
+          <select id="fg"><option value="">Cargo: todos</option><option value="lideranca">Liderança</option><option value="conselheiro">Conselheiro</option></select>
+          <select id="fs"><option value="">Status: todos</option><option value="pendente">Pendente</option><option value="pago">Pago</option><option value="cancelado">Cancelado</option></select>
+          <select id="ft"><option value="">Treino: todos</option><option value="sim">Comprou o treinamento</option><option value="nao">Não comprou</option></select>
+        </div>
+        <div class="frow2"><span id="count"></span><button class="btn btn-gold btn-sm" id="export">Exportar planilha</button></div>
+      </div>
+      <div id="list"></div>
+    </div>
+
+    <!-- Mensalidades -->
+    <div id="t-men" class="hidden">
+      <div class="card filters">
+        <div class="frow">
+          <select id="mm"></select>
+          <select id="mc"><option value="">Clube: todos</option></select>
+          <select id="mf"><option value="">Todos</option><option value="pago">Só quem pagou</option><option value="falta">Só quem falta</option></select>
+        </div>
+        <div class="frow2"><span id="mcount"></span><button class="btn btn-gold btn-sm" id="mexport">Exportar mês</button></div>
+        <p class="hint">Vencimento todo dia 10. A 1ª mensalidade é marcada sozinha quando a inscrição fica como Paga. Inscrições canceladas não aparecem aqui.</p>
+      </div>
+      <div id="mlist"></div>
+    </div>
+
+    <!-- Configurações -->
+    <div id="t-cfg" class="hidden">
+      <div class="card">
+        <h3 class="c-title">Pagamento (Pix)</h3>
+        <p class="hint" id="c-pagto"></p>
+      </div>
+      <div class="card">
+        <h3 class="c-title">Valores e prazo</h3>
+        <div class="grid2">
+          <label class="field"><span>Mensalidade (R$)</span><input id="c-mensal" inputmode="decimal"></label>
+          <label class="field"><span>Treinamento (R$)</span><input id="c-treino" inputmode="decimal"></label>
+          <label class="field"><span>Treinamento "de" (R$, riscado)</span><input id="c-treinode" inputmode="decimal"></label>
+          <label class="field"><span>Taxa da plataforma e impostos (R$)</span><input id="c-taxa" inputmode="decimal"></label>
+          <label class="field"><span>Inscrições até</span><input id="c-prazo" type="date"></label>
+          <label class="field"><span>Mês da 1ª mensalidade</span><input id="c-mes" type="month"></label>
+          <label class="field"><span>WhatsApp de contato</span><input id="c-zap" type="tel"></label>
+          <label class="field full"><span>Link do grupo do WhatsApp (aparece depois do pagamento)</span><input id="c-grupo" type="url" placeholder="https://chat.whatsapp.com/..."></label>
+        </div>
+        <p class="hint">A taxa entra uma vez em cada Pix da inscrição. O prazo vale até 23h59 do dia escolhido, no horário de Belém.</p>
+      </div>
+      <div class="card">
+        <h3 class="c-title">Clubes</h3>
+        <label class="field"><span>Um clube por linha</span><textarea id="c-clubes" rows="7"></textarea></label>
+      </div>
+      <button class="btn btn-green btn-block" id="c-save">Salvar configurações</button>
+      <div class="card" style="margin-top:14px">
+        <h3 class="c-title">Imagens</h3>
+        <div class="imgs">
+          <div class="img-box"><img id="i-logo" alt="Logo"><span>Logo</span><label class="btn btn-ghost btn-sm dark">Trocar<input type="file" accept="image/png,image/jpeg,image/webp" data-img="logo" hidden></label><button class="link dark" data-reset="logo">Voltar à original</button></div>
+          <div class="img-box"><img id="i-boneco" alt="Boneco"><span>Boneco</span><label class="btn btn-ghost btn-sm dark">Trocar<input type="file" accept="image/png,image/jpeg,image/webp" data-img="boneco" hidden></label><button class="link dark" data-reset="boneco">Voltar à original</button></div>
+        </div>
+      </div>
+      <div class="card">
+        <h3 class="c-title">Senha do painel</h3>
+        <label class="field"><span>Senha atual</span><input type="password" id="pw-old" autocomplete="current-password"></label>
+        <label class="field"><span>Nova senha</span><input type="password" id="pw-new" autocomplete="new-password"></label>
+        <p class="hint">Pelo menos 6 caracteres. Quem estiver conectado em outros aparelhos sai.</p>
+        <button class="btn btn-gold btn-block" id="pw-save" style="margin-top:12px">Trocar senha</button>
+      </div>
+    </div>
+  </section>
+</main>
+<div class="toast hidden" id="toast"></div>
+<script src="../assets/admin.js?v=3"></script>
+</body>
+</html>

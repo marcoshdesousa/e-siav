@@ -36,6 +36,7 @@ import plusRoutes from './routes/plus.js';
 import formRoutes from './routes/forms.js';
 import clubRegisterRoutes from './routes/clubRegister.js';
 import { router as distriporiRoutes, site as distriporiSite } from './distripori/index.js';
+import { router as fabricaRoutes, site as fabricaSite } from './fabrica/index.js';
 import { testPlusOnce } from './plus.js';
 import { ensureAppClub } from './appBrasil.js';
 import { bibleStartTodayOnce } from './bible.js';
@@ -93,7 +94,7 @@ app.use(districtAdminGuard);
 
 const api = express.Router();
 api.get('/health', (_req, res) => res.json({ ok: true }));
-for (const r of [authRoutes, publicRoutes, adminRoutes, clubRoutes, requirementRoutes, contentRoutes, rankingRoutes, meRoutes, fileRoutes, announcementRoutes, achievementRoutes, clubEventRoutes, clubToolRoutes, supportRoutes, gameRoutes, albumRoutes, paymentRoutes, learningRoutes, bomLiderRoutes, signupRoutes, devotionalRoutes, plusRoutes, certificateRoutes, clubPlanRoutes, transferRoutes, formRoutes, clubRegisterRoutes, distriporiRoutes]) api.use(r);
+for (const r of [authRoutes, publicRoutes, adminRoutes, clubRoutes, requirementRoutes, contentRoutes, rankingRoutes, meRoutes, fileRoutes, announcementRoutes, achievementRoutes, clubEventRoutes, clubToolRoutes, supportRoutes, gameRoutes, albumRoutes, paymentRoutes, learningRoutes, bomLiderRoutes, signupRoutes, devotionalRoutes, plusRoutes, certificateRoutes, clubPlanRoutes, transferRoutes, formRoutes, clubRegisterRoutes, distriporiRoutes, fabricaRoutes]) api.use(r);
 api.use((_req, _res, next) => next(new HttpError(404, 'Rota não encontrada')));
 app.use('/api', api);
 
@@ -104,6 +105,9 @@ app.use('/uploads', express.static(UPLOAD_DIR, { maxAge: '7d', setHeaders: (res)
 
 // Requisitos do I Distripori Palmares (site próprio, separado do App do DBV).
 app.use('/distripori', distriporiSite);
+// Fábrica de Líderes: endereço principal /lideres (o /fabrica antigo leva para lá).
+app.use('/lideres', fabricaSite);
+app.use('/fabrica', (req, res, next) => (req.path.startsWith('/assets/') ? next() : res.redirect(301, '/lideres' + req.url)), fabricaSite);
 
 // Pasta do site gerada pelo build (vite). Caminho fixo a partir deste arquivo,
 // para funcionar qualquer que seja a pasta onde o servidor foi iniciado.
