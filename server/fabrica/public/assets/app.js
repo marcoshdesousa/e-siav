@@ -196,7 +196,7 @@
     $('vals').innerHTML = `
       <div class="v"><span>Fábrica de Líderes<small>1ª mensalidade</small></span><span>${money(info.mensal)}</span></div>
       ${F.treinamento === 'sim' ? `<div class="v"><span>Treinamento de Diretoria Básica<small>pagamento único, + Trunfo</small></span><span>${money(info.treino)}</span></div>` : ''}
-      ${info.taxa ? `<div class="v mini"><span>Taxa</span><span>${money(info.taxa)}</span></div>` : ''}
+      ${info.taxa ? `<div class="v mini"><span>Taxa de pagamento e impostos</span><span>${money(info.taxa)}</span></div>` : ''}
       <div class="tot"><span>Total</span><b>${money(total)}</b></div>`;
     $('send-err').classList.add('hidden');
   }
